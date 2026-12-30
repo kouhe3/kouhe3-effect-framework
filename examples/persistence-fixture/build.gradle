@@ -9,12 +9,12 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
-tasks.withType(JavaCompile).configureEach {
-    options.release = 25
-    dependsOn rootProject.tasks.named('classes')
-}
-
 dependencies {
     compileOnly files(rootProject.sourceSets.main.compileClasspath)
     compileOnly files(rootProject.sourceSets.main.output)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    dependsOn rootProject.tasks.named('classes')
 }
