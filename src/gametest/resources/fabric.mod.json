@@ -9,7 +9,8 @@
   "entrypoints": {
     "fabric-gametest": [
       "io.github.kouhe3.effectframework.gametest.GrassRandomTickGameTests",
-      "io.github.kouhe3.effectframework.gametest.ContainerGameTests"
+      "io.github.kouhe3.effectframework.gametest.ContainerGameTests",
+      "io.github.kouhe3.effectframework.gametest.StateCleanupGameTests"
     ],
     "fabric-client-gametest": [
       "io.github.kouhe3.effectframework.gametest.ContentResourceClientGameTest"

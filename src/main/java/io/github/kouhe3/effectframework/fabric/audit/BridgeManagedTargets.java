@@ -139,6 +139,48 @@ public final class BridgeManagedTargets {
                     "minecraft:hopper"
             ),
             new ManagedTarget(
+                    "net/minecraft/world/entity/vehicle/ContainerEntity",
+                    "setChestVehicleItem",
+                    "(ILnet/minecraft/world/item/ItemStack;)V",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:hopper_minecart"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/entity/vehicle/ContainerEntity",
+                    "removeChestVehicleItem",
+                    "(II)Lnet/minecraft/world/item/ItemStack;",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:hopper_minecart"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/entity/vehicle/ContainerEntity",
+                    "clearChestVehicleContent",
+                    "()V",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:hopper_minecart"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/SimpleContainer",
+                    "setItem",
+                    "(ILnet/minecraft/world/item/ItemStack;)V",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:simple_container"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/SimpleContainer",
+                    "removeItem",
+                    "(II)Lnet/minecraft/world/item/ItemStack;",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:simple_container"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/SimpleContainer",
+                    "clearContent",
+                    "()V",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:simple_container"
+            ),
+            new ManagedTarget(
                     "net/minecraft/world/entity/player/Inventory",
                     "setItem",
                     "(ILnet/minecraft/world/item/ItemStack;)V",

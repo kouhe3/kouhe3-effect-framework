@@ -129,16 +129,46 @@ tasks.register('preparePersistenceTest') {
     }
 }
 
+def persistenceRuns = [
+        runPersistWrite: [
+                marker: 'PERSISTENCE_WRITE_OK',
+                label: 'persistence write server',
+                log: 'persist-write.log',
+                message: 'Persistence write server completed.'
+        ],
+        runPersistRead: [
+                marker: 'PERSISTENCE_READ_OK',
+                label: 'persistence read server',
+                log: 'persist-read.log',
+                message: 'Persistence read server completed.'
+        ],
+        runPersistVerifyDeleted: [
+                marker: 'PERSISTENCE_DELETED_OK',
+                label: 'persistence deleted-world verification server',
+                log: 'persist-verify-deleted.log',
+                message: 'Persistence deleted-world verification server completed.'
+        ]
+]
+tasks.register('deletePersistenceWorld', Delete) {
+    group = 'verification'
+    description = 'Deletes the persistence fixture world directory between verification phases.'
+    delete layout.buildDirectory.dir('run/persistenceTest/world')
+    mustRunAfter 'runPersistRead'
+}
 tasks.configureEach { task ->
-    if (task.name == 'runPersistWrite' || task.name == 'runPersistRead') {
-        def isWrite = task.name == 'runPersistWrite'
-        def marker = isWrite ? 'PERSISTENCE_WRITE_OK' : 'PERSISTENCE_READ_OK'
-        def label = isWrite ? 'persistence write server' : 'persistence read server'
-        def logFile = new File(persistenceReportDir, isWrite ? 'persist-write.log' : 'persist-read.log')
+    if (persistenceRuns.containsKey(task.name)) {
+        def spec = persistenceRuns[task.name]
+        def marker = spec.marker
+        def label = spec.label
+        def message = spec.message
+        def logFile = new File(persistenceReportDir, spec.log)
         task.dependsOn 'classes', ':persistence-fixture:jar'
         task.dependsOn 'preparePersistenceTest'
-        if (!isWrite) {
+        if (task.name == 'runPersistRead') {
             task.mustRunAfter 'runPersistWrite'
+        }
+        if (task.name == 'runPersistVerifyDeleted') {
+            task.mustRunAfter 'deletePersistenceWorld'
         }
         task.ignoreExitValue = true
         task.doFirst {
@@ -156,15 +186,15 @@ tasks.configureEach { task ->
             if (exitValue != 0 || !text.contains(marker)) {
                 throw new GradleException(label + ' failed (exit ' + exitValue + '):\n' + text)
             }
-            logger.lifecycle((isWrite ? 'Persistence write server completed.' : 'Persistence read server completed.'))
+            logger.lifecycle(message)
         }
     }
 }
 
 tasks.register('verifyPersistenceRestart') {
     group = 'verification'
-    description = 'Runs two server processes against one world and verifies state survives restart.'
-    dependsOn 'runPersistWrite', 'runPersistRead'
+    description = 'Runs write/read server processes, deletes the world, and verifies persisted state is gone.'
+    dependsOn 'runPersistWrite', 'runPersistRead', 'deletePersistenceWorld', 'runPersistVerifyDeleted'
 }
 
 java {
@@ -206,6 +236,15 @@ loom {
             runDir "build/run/persistenceTest"
             mods.from configurations.persistenceMod
             vmArg "-Dbridge.persistence.phase=read"
+            programArgs "--nogui"
+        }
+        persistVerifyDeleted {
+            server()
+            name = "Persistence Verify Deleted"
+            source sourceSets.main
+            runDir "build/run/persistenceTest"
+            mods.from configurations.persistenceMod
+            vmArg "-Dbridge.persistence.phase=verify-deleted"
             programArgs "--nogui"
         }
     }

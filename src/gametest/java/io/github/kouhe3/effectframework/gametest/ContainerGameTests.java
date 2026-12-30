@@ -2,13 +2,18 @@ package io.github.kouhe3.effectframework.gametest;
 
 import io.github.kouhe3.effectframework.api.SlotMode;
 import io.github.kouhe3.effectframework.api.Slots;
+import io.github.kouhe3.effectframework.fabric.bridge.ContainerChangedBridge;
 import io.github.kouhe3.effectframework.fabric.state.FabricStateStore;
 import io.github.kouhe3.effectframework.meta.ProviderDescriptor;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
+import net.minecraft.world.entity.vehicle.minecart.MinecartHopper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -195,6 +200,128 @@ public final class ContainerGameTests {
             helper.assertTrue("4".equals(store.snapshot(dimension, corePos(helper, chestPos), scope)
                             .get(ContainerMutationMarkerRule.EVENTS.id())),
                     "chest should record two setItem and two clearContent events");
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    public void entityContainersCoverMinecartHopperAndChestWithEntityScope(GameTestHelper helper) {
+        GameTestSupport.withDescriptors(helper, List.of(
+                new ProviderDescriptor(
+                        Slots.CONTAINER_CHANGED,
+                        "minecraft:hopper_minecart",
+                        SlotMode.FOLD,
+                        ContainerMutationMarkerRule.class.getName()
+                ),
+                new ProviderDescriptor(
+                        Slots.CONTAINER_CHANGED,
+                        "minecraft:chest_minecart",
+                        SlotMode.FOLD,
+                        ContainerMutationMarkerRule.class.getName()
+                )
+        ), () -> {
+            BlockPos hopperPos = new BlockPos(0, 1, 0);
+            BlockPos hopperSetTarget = hopperPos.offset(2, 0, 0);
+            BlockPos hopperClearTarget = hopperPos.offset(3, 0, 0);
+            BlockPos movedPos = new BlockPos(0, 1, 2);
+            BlockPos movedSetTarget = movedPos.offset(2, 0, 0);
+            BlockPos chestPos = new BlockPos(0, 1, 4);
+            BlockPos chestSetTarget = chestPos.offset(2, 0, 0);
+            BlockPos chestClearTarget = chestPos.offset(3, 0, 0);
+            for (BlockPos pos : List.of(
+                    hopperSetTarget, hopperClearTarget, movedSetTarget, chestSetTarget, chestClearTarget)) {
+                helper.setBlock(pos, Blocks.AIR);
+            }
+
+            MinecartHopper hopper = helper.spawn(EntityTypes.HOPPER_MINECART, hopperPos);
+            hopper.setNoGravity(true);
+            hopper.setItem(0, new ItemStack(Items.STONE));
+            helper.assertBlock(hopperSetTarget, block -> block == Blocks.GOLD_BLOCK,
+                    block -> Component.literal("hopper minecart setItem should apply gold block, got " + block));
+            helper.assertBlock(hopperClearTarget, block -> block == Blocks.AIR,
+                    block -> Component.literal("hopper minecart clear target should remain air, got " + block));
+            ItemStack removed = hopper.removeItem(0, 1);
+            helper.assertTrue(removed.getCount() == 1 && hopper.isEmpty(),
+                    "hopper minecart removeItem should remove the stack, removed count=" + removed.getCount());
+            helper.assertBlock(hopperClearTarget, block -> block == Blocks.EMERALD_BLOCK,
+                    block -> Component.literal("hopper minecart removeItem should apply emerald block, got " + block));
+
+            net.minecraft.core.BlockPos absoluteMoved = helper.absolutePos(movedPos);
+            hopper.setPos(absoluteMoved.getX() + 0.5, absoluteMoved.getY(), absoluteMoved.getZ() + 0.5);
+            hopper.setItem(1, new ItemStack(Items.DIRT));
+            helper.assertBlock(movedSetTarget, block -> block == Blocks.GOLD_BLOCK,
+                    block -> Component.literal("moved hopper minecart should keep entity state, got " + block));
+
+            MinecartChest chest = helper.spawn(EntityTypes.CHEST_MINECART, chestPos);
+            chest.setNoGravity(true);
+            chest.setItem(0, new ItemStack(Items.STONE));
+            chest.setItem(1, new ItemStack(Items.DIRT));
+            helper.assertBlock(chestSetTarget, block -> block == Blocks.GOLD_BLOCK,
+                    block -> Component.literal("chest minecart setItem should apply gold block, got " + block));
+            chest.clearContent();
+            helper.assertTrue(chest.isEmpty(), "chest minecart clearContent should empty the container");
+            helper.assertBlock(chestClearTarget, block -> block == Blocks.EMERALD_BLOCK,
+                    block -> Component.literal("chest minecart clearContent should apply emerald block, got " + block));
+
+            String dimension = helper.getLevel().dimension().identifier().toString();
+            String scope = "provider:" + ContainerMutationMarkerRule.class.getName();
+            FabricStateStore store = FabricStateStore.forServer(helper.getLevel().getServer());
+            helper.assertTrue("3".equals(store.snapshotEntity(dimension, hopper.getStringUUID(), scope)
+                            .get(ContainerMutationMarkerRule.EVENTS.id())),
+                    "hopper minecart should record setItem, removeItem, and moved setItem events");
+            helper.assertTrue(store.snapshot(dimension, corePos(helper, hopperPos), scope).isEmpty(),
+                    "entity container state must not be stored at block positions");
+            helper.assertTrue("4".equals(store.snapshotEntity(dimension, chest.getStringUUID(), scope)
+                            .get(ContainerMutationMarkerRule.EVENTS.id())),
+                    "chest minecart should record two setItem and two clearContent events");
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    public void simpleContainerBindingDispatchesChanges(GameTestHelper helper) {
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.CONTAINER_CHANGED,
+                "minecraft:simple_container",
+                SlotMode.FOLD,
+                ContainerMutationMarkerRule.class.getName()
+        )), () -> {
+            BlockPos pos = new BlockPos(0, 4, 0);
+            BlockPos setTarget = pos.offset(2, 0, 0);
+            BlockPos clearTarget = pos.offset(3, 0, 0);
+            helper.setBlock(setTarget, Blocks.AIR);
+            helper.setBlock(clearTarget, Blocks.AIR);
+            SimpleContainer container = new SimpleContainer(2);
+            ContainerChangedBridge.bindSimpleContainer(
+                    container,
+                    helper.getLevel(),
+                    helper.absolutePos(pos),
+                    "minecraft:simple_container",
+                    null
+            );
+            try {
+                container.setItem(0, new ItemStack(Items.STONE));
+                container.setItem(1, new ItemStack(Items.DIRT));
+                helper.assertBlock(setTarget, block -> block == Blocks.GOLD_BLOCK,
+                        block -> Component.literal("SimpleContainer setItem should apply gold block, got " + block));
+                container.clearContent();
+                helper.assertTrue(container.isEmpty(), "SimpleContainer clearContent should empty the container");
+                helper.assertBlock(clearTarget, block -> block == Blocks.EMERALD_BLOCK,
+                        block -> Component.literal("SimpleContainer clearContent should apply emerald block, got " + block));
+                container.setItem(0, new ItemStack(Items.STONE));
+                ItemStack removed = container.removeItem(0, 1);
+                helper.assertTrue(removed.getCount() == 1 && container.isEmpty(),
+                        "SimpleContainer removeItem should remove the stack, removed count=" + removed.getCount());
+
+                String dimension = helper.getLevel().dimension().identifier().toString();
+                String scope = "provider:" + ContainerMutationMarkerRule.class.getName();
+                FabricStateStore store = FabricStateStore.forServer(helper.getLevel().getServer());
+                helper.assertTrue("6".equals(store.snapshot(dimension, corePos(helper, pos), scope)
+                                .get(ContainerMutationMarkerRule.EVENTS.id())),
+                        "SimpleContainer should record two setItem, two clearContent, setItem, and removeItem events");
+            } finally {
+                ContainerChangedBridge.unbindSimpleContainer(container);
+            }
             helper.succeed();
         });
     }

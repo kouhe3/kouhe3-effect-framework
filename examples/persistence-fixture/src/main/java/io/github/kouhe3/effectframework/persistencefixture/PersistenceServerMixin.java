@@ -30,25 +30,37 @@ public abstract class PersistenceServerMixin {
 
         MinecraftServer server = (MinecraftServer) (Object) this;
         StateKey<Integer> key = StateKey.of("example:persisted", StateCodecs.INT);
+        StateKey<Integer> deleteSentinel = StateKey.of("example:delete_sentinel", StateCodecs.INT);
         BlockPos pos = new BlockPos(7, 8, 9);
         String dimension = "minecraft:overworld";
         String scope = "provider:persistence-fixture";
         StateStore store = FabricStateStore.forServer(server);
 
         if ("write".equals(phase)) {
-            store.apply(dimension, pos, scope, Map.of(key, 42));
+            store.apply(dimension, pos, scope, Map.of(key, 42, deleteSentinel, 99));
             System.out.println("PERSISTENCE_WRITE_OK");
             server.halt(false);
             return;
         }
         if ("read".equals(phase)) {
             Map<String, String> snapshot = store.snapshot(dimension, pos, scope);
-            if (!"42".equals(snapshot.get("example:persisted"))) {
+            if (!"42".equals(snapshot.get("example:persisted"))
+                    || !"99".equals(snapshot.get("example:delete_sentinel"))) {
                 System.err.println("PERSISTENCE_READ_FAILED " + snapshot);
                 Runtime.getRuntime().halt(2);
             }
             store.clearKey(dimension, pos, scope, key.id());
             System.out.println("PERSISTENCE_READ_OK");
+            server.halt(false);
+            return;
+        }
+        if ("verify-deleted".equals(phase)) {
+            Map<String, String> snapshot = store.snapshot(dimension, pos, scope);
+            if (!snapshot.isEmpty()) {
+                System.err.println("PERSISTENCE_DELETED_FAILED " + snapshot);
+                Runtime.getRuntime().halt(3);
+            }
+            System.out.println("PERSISTENCE_DELETED_OK");
             server.halt(false);
             return;
         }

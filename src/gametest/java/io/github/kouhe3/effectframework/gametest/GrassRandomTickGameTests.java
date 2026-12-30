@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.BlockItem;
@@ -530,6 +531,42 @@ public final class GrassRandomTickGameTests {
                 helper.getLevel(), abs, helper.getBlockState(grassPos), player);
         helper.assertBlock(targetPos, block -> block == Blocks.GOLD_BLOCK,
                 block -> Component.literal("break slot should apply gold block, got " + block));
+        helper.succeed();
+    }
+
+    @GameTest
+    public void blockBreakRuleIntegratesWithFinalDropPipeline(GameTestHelper helper) {
+        BlockPos grassPos = new BlockPos(0, 1, 0);
+        BlockPos targetPos = new BlockPos(3, 1, 0);
+        helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
+        helper.setBlock(targetPos, Blocks.AIR);
+        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        boolean broken = player.gameMode.destroyBlock(helper.absolutePos(grassPos));
+        helper.assertTrue(broken, "real player break should succeed");
+        helper.assertBlock(grassPos, block -> block == Blocks.AIR,
+                block -> Component.literal("grass block should be removed, got " + block));
+        helper.assertBlock(targetPos, block -> block == Blocks.GOLD_BLOCK,
+                block -> Component.literal("break slot should apply gold block, got " + block));
+        helper.assertItemEntityCountIs(Items.STICK, grassPos, 1.5, 1);
+        helper.assertItemEntityCountIs(Items.DIRT, grassPos, 1.5, 1);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void blockBreakRuleDropSurvivesCreativeVanillaDropSuppression(GameTestHelper helper) {
+        BlockPos grassPos = new BlockPos(0, 1, 0);
+        BlockPos targetPos = new BlockPos(3, 1, 0);
+        helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
+        helper.setBlock(targetPos, Blocks.AIR);
+        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.CREATIVE);
+        boolean broken = player.gameMode.destroyBlock(helper.absolutePos(grassPos));
+        helper.assertTrue(broken, "real creative player break should succeed");
+        helper.assertBlock(grassPos, block -> block == Blocks.AIR,
+                block -> Component.literal("grass block should be removed, got " + block));
+        helper.assertBlock(targetPos, block -> block == Blocks.GOLD_BLOCK,
+                block -> Component.literal("break slot should apply gold block, got " + block));
+        helper.assertItemEntityCountIs(Items.STICK, grassPos, 1.5, 1);
+        helper.assertItemEntityNotPresent(Items.DIRT, grassPos, 1.5);
         helper.succeed();
     }
 

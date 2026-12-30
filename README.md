@@ -56,7 +56,7 @@ public final class MyRule implements BlockRandomTickRule {
 | `BLOCK_USE` | `BlockUseRule` | 方块 id | `context.event()`：actorId、hitFace |
 | `BLOCK_USE_ITEM` | `BlockUseItemRule` | 方块 id | `context.event()`：item、actorId、hand、hitFace |
 | `BLOCK_BREAK` | `BlockBreakRule` | 方块 id | `context.event()`：tool、actorId；可 `DropItem` |
-| `CONTAINER_CHANGED` | `ContainerChangedRule` | 方块实体类型 id 或 `minecraft:player_inventory` | `context.event()`：slotIndex、beforeItem、afterItem；玩家背包的 actorId 为玩家 UUID，state 按实体 UUID 隔离（移动不丢失）；覆盖 `setItem`/`removeItem`/`clearContent` |
+| `CONTAINER_CHANGED` | `ContainerChangedRule` | 方块实体类型 id、实体容器类型 id（如 `minecraft:hopper_minecart`）或 `minecraft:player_inventory` | `context.event()`：slotIndex、beforeItem、afterItem；玩家背包的 actorId 为玩家 UUID，玩家背包与实体容器 state 按实体 UUID 隔离（移动不丢失）；覆盖 `setItem`/`removeItem`/`clearContent` |
 | `BLOCK_ENTITY_TICK` | `BlockEntityTickRule` | 方块实体类型 id | 方块实体 ticker |
 | `ENTITY_TICK` | `EntityTickRule` | 实体类型 id | `EntityTickContext`：按实体 UUID 隔离 state；支持 `DamageEntity`/`RemoveEntity` |
 | `ENTITY_DAMAGED` | `EntityDamagedRule` | 实体类型 id | `EntityEventContext`，damage/source/actor；可 `withCancel()` |
@@ -69,6 +69,11 @@ public final class MyRule implements BlockRandomTickRule {
 - `DropItem(pos, item, count)`、`SpawnEntity(typeId, pos)`（所有槽可用，解析失败报 `E052/E053/E055/E056`）；
 - `DamageEntity(amount)`、`RemoveEntity()`（仅实体槽可用，其他槽抛 `E054`）；
 - 规则返回 null/效果 null 报 `E050`；同位置冲突 SetBlock 报 `E051`。
+
+`SimpleContainer` 没有世界上下文，需要在拥有者侧通过
+`ContainerChangedBridge.bindSimpleContainer(container, level, pos, target, stateEntityId)`
+显式绑定后由 mixin 派发（例如 `target = "minecraft:simple_container"`），不再使用时调用
+`unbindSimpleContainer(container)` 释放绑定。
 
 槽元数据在 `src/main/resources/META-INF/bridge/slots.json`，机器可读 schema 与代码同步。
 
@@ -217,7 +222,7 @@ public final class ExampleItemDeclaration {}
 - `gradle runClientGameTest`：真实客户端资源加载验证，覆盖 `MERGE` / `OVERWRITE` 生成的
   blockstate、block/item model、item definition、block/item texture 与 lang。
 - `gradle verifyConflictPreLaunch`：期望启动前拒绝冲突 mod（`BRIDGE-E041`）。
-- `gradle verifyPersistenceRestart`：两个独立服务端进程共用世界目录验证状态跨重启保留。
+- `gradle verifyPersistenceRestart`：两个独立服务端进程共用世界目录验证状态跨重启保留，删除世界目录后再次启动确认状态随世界文件清除。
 - `gradle build`：运行以上检查与打包。
 
 ## 边界

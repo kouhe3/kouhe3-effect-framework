@@ -12,6 +12,8 @@
     "ServerLevelMixin",
     "BaseContainerBlockEntityMixin",
     "HopperBlockEntityMixin",
+    "ContainerEntityMixin",
+    "SimpleContainerMixin",
     "AbstractFurnaceBlockEntityMixin",
     "InventoryMixin",
     "BoundTickingBlockEntityMixin"

@@ -68,13 +68,13 @@
     {
       "id": "kouhe3_effect_framework:world/container_changed",
       "interface": "io.github.kouhe3.effectframework.api.ContainerChangedRule",
-      "targets": ["minecraft:chest", "minecraft:player_inventory"],
+      "targets": ["minecraft:chest", "minecraft:player_inventory", "minecraft:hopper_minecart", "minecraft:chest_minecart", "minecraft:simple_container"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
       "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
       "stateScopes": {
-        "FOLD": "provider (minecraft:player_inventory uses entity-uuid)",
-        "EXCLUSIVE": "provider (minecraft:player_inventory uses entity-uuid)",
-        "CHAIN": "shared (minecraft:player_inventory uses entity-uuid)"
+        "FOLD": "provider (player_inventory and entity containers use entity-uuid)",
+        "EXCLUSIVE": "provider (player_inventory and entity containers use entity-uuid)",
+        "CHAIN": "shared (player_inventory and entity containers use entity-uuid)"
       }
     },
     {
