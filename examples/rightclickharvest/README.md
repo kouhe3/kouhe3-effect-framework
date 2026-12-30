@@ -8,6 +8,7 @@ The rewrite has no raw mixin and no Fabric API dependency in the mod layer. It c
 for block state replanting, loot drops, and tool durability. Class selectors cover modded
 subclasses of `CropBlock`, `CocoaBlock`, `NetherWartBlock`, `SugarCaneBlock`, and `CactusBlock`;
 item tags/components cover tagged modded hoes and `BLOCK_TRANSFORMER` hoe items.
+See [POC_REPORT.md](POC_REPORT.md) for the scope, verification evidence, and remaining gaps.
 
 Scope of this PoC (default upstream server behavior):
 
