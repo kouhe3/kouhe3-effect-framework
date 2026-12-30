@@ -61,6 +61,33 @@ final class BlockTickDispatch {
             BlockSnapshot selfOverride,
             BlockEvent event
     ) {
+        return handle(slot, target, level, pos, changedBlock, selfOverride, event, null);
+    }
+
+    static boolean handleEntityState(
+            String slot,
+            String target,
+            ServerLevel level,
+            net.minecraft.core.BlockPos pos,
+            String stateEntityId,
+            BlockEvent event
+    ) {
+        if (stateEntityId == null || stateEntityId.isEmpty()) {
+            throw new IllegalArgumentException("stateEntityId must not be empty");
+        }
+        return handle(slot, target, level, pos, null, null, event, stateEntityId);
+    }
+
+    private static boolean handle(
+            String slot,
+            String target,
+            ServerLevel level,
+            net.minecraft.core.BlockPos pos,
+            BlockKey changedBlock,
+            BlockSnapshot selfOverride,
+            BlockEvent event,
+            String stateEntityId
+    ) {
         List<BridgeRuntime.RegisteredRule> rules = BridgeRuntime.rulesFor(slot, target);
         if (rules.isEmpty()) {
             return false;
@@ -75,7 +102,8 @@ final class BlockTickDispatch {
                     new BlockPos(pos.getX(), pos.getY(), pos.getZ()),
                     changedBlock,
                     selfOverride,
-                    event
+                    event,
+                    stateEntityId
             );
         }
         boolean hasExclusive = rules.stream().anyMatch(r -> r.mode() == SlotMode.EXCLUSIVE);
@@ -98,8 +126,7 @@ final class BlockTickDispatch {
         for (BridgeRuntime.RegisteredRule registered : rules) {
             BlockTickRule rule = registered.blockRule();
             String scope = providerScope(registered);
-            StateView stateView = StateViews.fromEncoded(
-                    stateStore.snapshot(dimension, corePos, scope));
+            StateView stateView = stateView(stateStore, dimension, corePos, stateEntityId, scope);
             BlockTickContext context = new BlockTickContext(
                     targetKey,
                     corePos,
@@ -111,7 +138,8 @@ final class BlockTickDispatch {
                     changedBlock,
                     event
             );
-            RuleResult result = applyWithRecovery(rule, context, stateStore, dimension, corePos, scope);
+            RuleResult result = applyWithRecovery(
+                    rule, context, stateStore, dimension, corePos, stateEntityId, scope);
             cancelled |= result.cancelled();
             List<Effect> effects = requireEffects(registered, result);
             for (Effect effect : effects) {
@@ -155,10 +183,10 @@ final class BlockTickDispatch {
             EffectRuntime.scheduleTick(level, pending.pos(), pending.delayTicks());
         }
         for (PendingState pending : pendingStates) {
-            stateStore.apply(dimension, corePos, pending.scope(), pending.writes());
+            applyState(stateStore, dimension, corePos, stateEntityId, pending.scope(), pending.writes());
         }
         for (PendingClear pending : pendingClears) {
-            stateStore.clearKey(dimension, corePos, pending.scope(), pending.keyId());
+            clearStateKey(stateStore, dimension, corePos, stateEntityId, pending.scope(), pending.keyId());
         }
         for (Effect.DropItem drop : pendingDrops) {
             EffectRuntime.spawnDrop(level, drop.pos(), drop.item(), drop.count());
@@ -177,7 +205,8 @@ final class BlockTickDispatch {
             BlockPos corePos,
             BlockKey changedBlock,
             BlockSnapshot selfOverride,
-            BlockEvent event
+            BlockEvent event,
+            String stateEntityId
     ) {
         BlockKey targetKey = BlockKey.of(target);
         String dimension = level.dimension().identifier().toString();
@@ -187,8 +216,7 @@ final class BlockTickDispatch {
             TickInput input = new TickInput(level.getGameTime(), level.getGameTime(), level.getSeed());
             MinecraftWorldSnapshot snapshot = new MinecraftWorldSnapshot(level);
             BlockSnapshot self = selfOverride != null ? selfOverride : snapshot.blockAt(corePos);
-            StateView stateView = StateViews.fromEncoded(
-                    stateStore.snapshot(dimension, corePos, chainScope));
+            StateView stateView = stateView(stateStore, dimension, corePos, stateEntityId, chainScope);
             BlockTickContext context = new BlockTickContext(
                     targetKey,
                     corePos,
@@ -201,7 +229,8 @@ final class BlockTickDispatch {
                     event
             );
             BlockTickRule rule = registered.blockRule();
-            RuleResult result = applyWithRecoveryChain(rule, context, stateStore, dimension, corePos, chainScope);
+            RuleResult result = applyWithRecoveryChain(
+                    rule, context, stateStore, dimension, corePos, stateEntityId, chainScope);
             cancelled |= result.cancelled();
             List<Effect> effects = requireEffects(registered, result);
             List<StateKey<?>> clears = new ArrayList<>();
@@ -230,10 +259,10 @@ final class BlockTickDispatch {
                 }
             }
             if (!result.stateWrites().isEmpty()) {
-                stateStore.apply(dimension, corePos, chainScope, result.stateWrites());
+                applyState(stateStore, dimension, corePos, stateEntityId, chainScope, result.stateWrites());
             }
             for (StateKey<?> key : clears) {
-                stateStore.clearKey(dimension, corePos, chainScope, key.id());
+                clearStateKey(stateStore, dimension, corePos, stateEntityId, chainScope, key.id());
             }
         }
         return cancelled;
@@ -245,6 +274,7 @@ final class BlockTickDispatch {
             StateStore store,
             String dimension,
             BlockPos pos,
+            String stateEntityId,
             String scope
     ) {
         try {
@@ -253,7 +283,7 @@ final class BlockTickDispatch {
             if (!EffectRuntime.isDecodeFailure(error)) {
                 throw error;
             }
-            store.clearScope(dimension, pos, scope);
+            clearStateScope(store, dimension, pos, stateEntityId, scope);
             BlockTickContext recovered = new BlockTickContext(
                     context.target(), context.pos(), context.self(), context.world(), context.input(),
                     context.random(), StateViews.empty(), context.changedBlock(), context.event());
@@ -267,6 +297,7 @@ final class BlockTickDispatch {
             StateStore store,
             String dimension,
             BlockPos pos,
+            String stateEntityId,
             String chainScope
     ) {
         try {
@@ -275,7 +306,7 @@ final class BlockTickDispatch {
             if (!EffectRuntime.isDecodeFailure(error)) {
                 throw error;
             }
-            store.clearScope(dimension, pos, chainScope);
+            clearStateScope(store, dimension, pos, stateEntityId, chainScope);
             BlockTickContext recovered = new BlockTickContext(
                     context.target(), context.pos(), context.self(), context.world(), context.input(),
                     context.random(), StateViews.empty(), context.changedBlock(), context.event());
@@ -307,6 +338,63 @@ final class BlockTickDispatch {
 
     private static String chainScope(BridgeRuntime.RegisteredRule registered) {
         return "chain:" + registered.descriptor().slot() + ":" + registered.descriptor().target();
+    }
+
+    private static StateView stateView(
+            StateStore store,
+            String dimension,
+            BlockPos pos,
+            String stateEntityId,
+            String scope
+    ) {
+        Map<String, String> encoded = stateEntityId == null
+                ? store.snapshot(dimension, pos, scope)
+                : store.snapshotEntity(dimension, stateEntityId, scope);
+        return StateViews.fromEncoded(encoded);
+    }
+
+    private static void applyState(
+            StateStore store,
+            String dimension,
+            BlockPos pos,
+            String stateEntityId,
+            String scope,
+            Map<StateKey<?>, Object> writes
+    ) {
+        if (stateEntityId == null) {
+            store.apply(dimension, pos, scope, writes);
+        } else {
+            store.applyEntity(dimension, stateEntityId, scope, writes);
+        }
+    }
+
+    private static void clearStateKey(
+            StateStore store,
+            String dimension,
+            BlockPos pos,
+            String stateEntityId,
+            String scope,
+            String keyId
+    ) {
+        if (stateEntityId == null) {
+            store.clearKey(dimension, pos, scope, keyId);
+        } else {
+            store.clearEntityKey(dimension, stateEntityId, scope, keyId);
+        }
+    }
+
+    private static void clearStateScope(
+            StateStore store,
+            String dimension,
+            BlockPos pos,
+            String stateEntityId,
+            String scope
+    ) {
+        if (stateEntityId == null) {
+            store.clearScope(dimension, pos, scope);
+        } else {
+            store.clearEntityScope(dimension, stateEntityId, scope);
+        }
     }
 
     private record PendingState(String scope, Map<StateKey<?>, Object> writes) {

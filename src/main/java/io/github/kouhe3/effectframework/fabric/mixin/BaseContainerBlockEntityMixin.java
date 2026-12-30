@@ -38,4 +38,26 @@ public abstract class BaseContainerBlockEntityMixin {
             cir.setReturnValue(ItemStack.EMPTY);
         }
     }
+
+    @Inject(method = "clearContent()V", at = @At("HEAD"), cancellable = true)
+    private void effectframework$onClearContent(CallbackInfo ci) {
+        BaseContainerBlockEntity self = (BaseContainerBlockEntity) (Object) this;
+        if (self.getLevel() == null) {
+            return;
+        }
+        boolean cancelled = false;
+        for (int slot = 0; slot < self.getContainerSize(); slot++) {
+            ItemStack before = self.getItem(slot);
+            if (before.isEmpty()) {
+                continue;
+            }
+            if (ContainerChangedBridge.handleBlockEntity(self, slot, before, ItemStack.EMPTY)) {
+                cancelled = true;
+                break;
+            }
+        }
+        if (cancelled) {
+            ci.cancel();
+        }
+    }
 }

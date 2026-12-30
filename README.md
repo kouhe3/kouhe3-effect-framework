@@ -56,7 +56,7 @@ public final class MyRule implements BlockRandomTickRule {
 | `BLOCK_USE` | `BlockUseRule` | 方块 id | `context.event()`：actorId、hitFace |
 | `BLOCK_USE_ITEM` | `BlockUseItemRule` | 方块 id | `context.event()`：item、actorId、hand、hitFace |
 | `BLOCK_BREAK` | `BlockBreakRule` | 方块 id | `context.event()`：tool、actorId；可 `DropItem` |
-| `CONTAINER_CHANGED` | `ContainerChangedRule` | 方块实体类型 id 或 `minecraft:player_inventory` | `context.event()`：slotIndex、beforeItem、afterItem |
+| `CONTAINER_CHANGED` | `ContainerChangedRule` | 方块实体类型 id 或 `minecraft:player_inventory` | `context.event()`：slotIndex、beforeItem、afterItem；玩家背包的 actorId 为玩家 UUID，state 按实体 UUID 隔离（移动不丢失）；覆盖 `setItem`/`removeItem`/`clearContent` |
 | `BLOCK_ENTITY_TICK` | `BlockEntityTickRule` | 方块实体类型 id | 方块实体 ticker |
 | `ENTITY_TICK` | `EntityTickRule` | 实体类型 id | `EntityTickContext`：按实体 UUID 隔离 state；支持 `DamageEntity`/`RemoveEntity` |
 | `ENTITY_DAMAGED` | `EntityDamagedRule` | 实体类型 id | `EntityEventContext`，damage/source/actor；可 `withCancel()` |

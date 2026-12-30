@@ -36,10 +36,19 @@ public record BlockEvent(
     }
 
     public static BlockEvent container(int slotIndex, ItemSnapshot beforeItem, ItemSnapshot afterItem) {
+        return container(slotIndex, beforeItem, afterItem, "");
+    }
+
+    public static BlockEvent container(
+            int slotIndex,
+            ItemSnapshot beforeItem,
+            ItemSnapshot afterItem,
+            String actorId
+    ) {
         if (slotIndex < 0) {
             throw new IllegalArgumentException("slotIndex must be non-negative");
         }
-        return new BlockEvent(ItemSnapshot.empty(), "", "", "", slotIndex, beforeItem, afterItem);
+        return new BlockEvent(ItemSnapshot.empty(), actorId, "", "", slotIndex, beforeItem, afterItem);
     }
 
     public static BlockEvent breakBlock(ItemSnapshot tool, String actorId) {

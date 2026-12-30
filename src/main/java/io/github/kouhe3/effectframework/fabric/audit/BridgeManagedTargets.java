@@ -111,6 +111,34 @@ public final class BridgeManagedTargets {
                     "minecraft:chest"
             ),
             new ManagedTarget(
+                    "net/minecraft/world/level/block/entity/BaseContainerBlockEntity",
+                    "clearContent",
+                    "()V",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:chest"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity",
+                    "setItem",
+                    "(ILnet/minecraft/world/item/ItemStack;)V",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:furnace"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/level/block/entity/HopperBlockEntity",
+                    "setItem",
+                    "(ILnet/minecraft/world/item/ItemStack;)V",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:hopper"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/level/block/entity/HopperBlockEntity",
+                    "removeItem",
+                    "(II)Lnet/minecraft/world/item/ItemStack;",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:hopper"
+            ),
+            new ManagedTarget(
                     "net/minecraft/world/entity/player/Inventory",
                     "setItem",
                     "(ILnet/minecraft/world/item/ItemStack;)V",
@@ -119,8 +147,22 @@ public final class BridgeManagedTargets {
             ),
             new ManagedTarget(
                     "net/minecraft/world/entity/player/Inventory",
+                    "clearContent",
+                    "()V",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:player_inventory"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/entity/player/Inventory",
                     "removeItem",
                     "(II)Lnet/minecraft/world/item/ItemStack;",
+                    Slots.CONTAINER_CHANGED,
+                    "minecraft:player_inventory"
+            ),
+            new ManagedTarget(
+                    "net/minecraft/world/entity/player/Inventory",
+                    "removeItem",
+                    "(Lnet/minecraft/world/item/ItemStack;)V",
                     Slots.CONTAINER_CHANGED,
                     "minecraft:player_inventory"
             ),

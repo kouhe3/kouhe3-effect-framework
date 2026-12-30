@@ -48,14 +48,19 @@ public final class ContainerChangedBridge {
         if (player == null || !(player.level() instanceof ServerLevel level)) {
             return false;
         }
-        return BlockTickDispatch.handle(
+        String playerId = player.getStringUUID();
+        return BlockTickDispatch.handleEntityState(
                 Slots.CONTAINER_CHANGED,
                 "minecraft:player_inventory",
                 level,
                 player.blockPosition(),
-                null,
-                null,
-                BlockEvent.container(slot, BlockUseBridge.itemSnapshot(before), BlockUseBridge.itemSnapshot(after))
+                playerId,
+                BlockEvent.container(
+                        slot,
+                        BlockUseBridge.itemSnapshot(before),
+                        BlockUseBridge.itemSnapshot(after),
+                        playerId
+                )
         );
     }
 }

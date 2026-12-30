@@ -44,4 +44,39 @@ public abstract class InventoryMixin {
             cir.setReturnValue(ItemStack.EMPTY);
         }
     }
+
+    @Inject(method = "removeItem(Lnet/minecraft/world/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)
+    private void effectframework$onRemoveItem(ItemStack stack, CallbackInfo ci) {
+        Inventory self = (Inventory) (Object) this;
+        if (stack == null || stack.isEmpty()) {
+            return;
+        }
+        for (int slot = 0; slot < self.getContainerSize(); slot++) {
+            if (self.getItem(slot) == stack) {
+                if (ContainerChangedBridge.handlePlayerInventory(player, slot, stack, ItemStack.EMPTY)) {
+                    ci.cancel();
+                }
+                return;
+            }
+        }
+    }
+
+    @Inject(method = "clearContent()V", at = @At("HEAD"), cancellable = true)
+    private void effectframework$onClearContent(CallbackInfo ci) {
+        Inventory self = (Inventory) (Object) this;
+        boolean cancelled = false;
+        for (int slot = 0; slot < self.getContainerSize(); slot++) {
+            ItemStack before = self.getItem(slot);
+            if (before.isEmpty()) {
+                continue;
+            }
+            if (ContainerChangedBridge.handlePlayerInventory(player, slot, before, ItemStack.EMPTY)) {
+                cancelled = true;
+                break;
+            }
+        }
+        if (cancelled) {
+            ci.cancel();
+        }
+    }
 }

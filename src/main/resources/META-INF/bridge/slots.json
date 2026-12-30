@@ -71,7 +71,11 @@
       "targets": ["minecraft:chest", "minecraft:player_inventory"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
       "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
-      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+      "stateScopes": {
+        "FOLD": "provider (minecraft:player_inventory uses entity-uuid)",
+        "EXCLUSIVE": "provider (minecraft:player_inventory uses entity-uuid)",
+        "CHAIN": "shared (minecraft:player_inventory uses entity-uuid)"
+      }
     },
     {
       "id": "kouhe3_effect_framework:world/block_entity_tick",
