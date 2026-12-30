@@ -2,10 +2,8 @@ package io.github.kouhe3.effectframework.gametest;
 
 import io.github.kouhe3.effectframework.api.SlotMode;
 import io.github.kouhe3.effectframework.api.Slots;
-import io.github.kouhe3.effectframework.fabric.bridge.GrassRandomTickBridge;
 import io.github.kouhe3.effectframework.fabric.state.FabricStateStore;
 import io.github.kouhe3.effectframework.meta.ProviderDescriptor;
-import io.github.kouhe3.effectframework.runtime.BridgeRuntime;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,15 +23,12 @@ public final class ContainerGameTests {
 
     @GameTest
     public void playerInventoryStateSurvivesMovementAndUsesEntityScope(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.CONTAINER_CHANGED,
-                    PLAYER_INVENTORY,
-                    SlotMode.FOLD,
-                    PlayerInventoryStatefulRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.CONTAINER_CHANGED,
+                PLAYER_INVENTORY,
+                SlotMode.FOLD,
+                PlayerInventoryStatefulRule.class.getName()
+        )), () -> {
             BlockPos posA = new BlockPos(0, 4, 0);
             BlockPos posB = new BlockPos(0, 4, 2);
             BlockPos posC = new BlockPos(0, 4, 4);
@@ -77,23 +72,17 @@ public final class ContainerGameTests {
             helper.assertTrue(store.snapshot(dimension, corePos(helper, posB), scope).isEmpty(),
                     "player inventory state must not be stored at the new player block position");
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void playerInventoryClearContentAndRemoveItemUseEntityState(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.CONTAINER_CHANGED,
-                    PLAYER_INVENTORY,
-                    SlotMode.FOLD,
-                    ContainerMutationMarkerRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.CONTAINER_CHANGED,
+                PLAYER_INVENTORY,
+                SlotMode.FOLD,
+                ContainerMutationMarkerRule.class.getName()
+        )), () -> {
             BlockPos playerPos = new BlockPos(0, 4, 0);
             BlockPos setTarget = playerPos.offset(2, 0, 0);
             BlockPos clearTarget = playerPos.offset(3, 0, 0);
@@ -130,37 +119,31 @@ public final class ContainerGameTests {
             helper.assertTrue("6".equals(afterRemove.get(ContainerMutationMarkerRule.EVENTS.id())),
                     "removeItem(ItemStack) should dispatch one event and keep entity scope, got " + afterRemove);
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void blockContainersCoverFurnaceHopperAndClearContent(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(
-                    new ProviderDescriptor(
-                            Slots.CONTAINER_CHANGED,
-                            "minecraft:furnace",
-                            SlotMode.FOLD,
-                            ContainerMutationMarkerRule.class.getName()
-                    ),
-                    new ProviderDescriptor(
-                            Slots.CONTAINER_CHANGED,
-                            "minecraft:hopper",
-                            SlotMode.FOLD,
-                            ContainerMutationMarkerRule.class.getName()
-                    ),
-                    new ProviderDescriptor(
-                            Slots.CONTAINER_CHANGED,
-                            "minecraft:chest",
-                            SlotMode.FOLD,
-                            ContainerMutationMarkerRule.class.getName()
-                    )
-            ));
+        GameTestSupport.withDescriptors(helper, List.of(
+                new ProviderDescriptor(
+                        Slots.CONTAINER_CHANGED,
+                        "minecraft:furnace",
+                        SlotMode.FOLD,
+                        ContainerMutationMarkerRule.class.getName()
+                ),
+                new ProviderDescriptor(
+                        Slots.CONTAINER_CHANGED,
+                        "minecraft:hopper",
+                        SlotMode.FOLD,
+                        ContainerMutationMarkerRule.class.getName()
+                ),
+                new ProviderDescriptor(
+                        Slots.CONTAINER_CHANGED,
+                        "minecraft:chest",
+                        SlotMode.FOLD,
+                        ContainerMutationMarkerRule.class.getName()
+                )
+        ), () -> {
             BlockPos furnacePos = new BlockPos(0, 1, 0);
             BlockPos hopperPos = new BlockPos(0, 1, 2);
             BlockPos chestPos = new BlockPos(0, 1, 4);
@@ -213,10 +196,7 @@ public final class ContainerGameTests {
                             .get(ContainerMutationMarkerRule.EVENTS.id())),
                     "chest should record two setItem and two clearContent events");
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     private static void placePlayer(GameTestHelper helper, Player player, BlockPos pos) {

@@ -5,7 +5,7 @@ import io.github.kouhe3.effectframework.api.SlotMode;
 import io.github.kouhe3.effectframework.api.Slots;
 import io.github.kouhe3.effectframework.fixtures.AllowedRule;
 import io.github.kouhe3.effectframework.meta.ProviderDescriptor;
-import java.util.List;
+import module java.base;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -79,5 +79,44 @@ class BridgeRuntimeTest {
         IllegalStateException duplicate = assertThrows(IllegalStateException.class,
                 () -> BridgeRuntime.rulesForBlockRandomTick(BlockTargets.GRASS_BLOCK));
         assertTrue(duplicate.getMessage().contains("BRIDGE-E044"));
+    }
+
+    @Test
+    void scopedDescriptorsOverrideGlobalOnlyInsideScope() {
+        ProviderDescriptor globalDescriptor = new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.FOLD, AllowedRule.class.getName());
+        ProviderDescriptor scopedDescriptor = new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK, "minecraft:dirt", SlotMode.FOLD, AllowedRule.class.getName());
+        BridgeRuntime.setDescriptors(List.of(globalDescriptor));
+        AtomicReference<List<ProviderDescriptor>> observed = new AtomicReference<>();
+        AtomicReference<Integer> dirtRules = new AtomicReference<>();
+        BridgeRuntime.runWithDescriptors(List.of(scopedDescriptor), () -> {
+            observed.set(BridgeRuntime.descriptors());
+            dirtRules.set(BridgeRuntime.rulesForBlockRandomTick("minecraft:dirt").size());
+            BridgeRuntime.runWithDescriptors(List.of(globalDescriptor), () -> {
+                assertEquals(List.of(globalDescriptor), BridgeRuntime.descriptors());
+                assertEquals(1, BridgeRuntime.rulesForBlockRandomTick(BlockTargets.GRASS_BLOCK).size());
+            });
+        });
+        assertEquals(List.of(scopedDescriptor), observed.get());
+        assertEquals(1, dirtRules.get());
+        assertTrue(BridgeRuntime.rulesForBlockRandomTick("minecraft:dirt").isEmpty());
+        assertEquals(List.of(globalDescriptor), BridgeRuntime.descriptors());
+    }
+
+    @Test
+    void scopedDescriptorsRestoreAfterException() {
+        ProviderDescriptor globalDescriptor = new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.FOLD, AllowedRule.class.getName());
+        ProviderDescriptor scopedDescriptor = new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK, "minecraft:dirt", SlotMode.FOLD, AllowedRule.class.getName());
+        BridgeRuntime.setDescriptors(List.of(globalDescriptor));
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                () -> BridgeRuntime.runWithDescriptors(List.of(scopedDescriptor), () -> {
+                    throw new IllegalStateException("boom");
+                }));
+        assertEquals("boom", thrown.getMessage());
+        assertEquals(List.of(globalDescriptor), BridgeRuntime.descriptors());
+        assertTrue(BridgeRuntime.rulesForBlockRandomTick("minecraft:dirt").isEmpty());
     }
 }

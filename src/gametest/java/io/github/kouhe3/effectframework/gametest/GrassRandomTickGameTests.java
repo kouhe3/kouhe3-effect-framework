@@ -8,6 +8,7 @@ import io.github.kouhe3.effectframework.api.StateKey;
 import io.github.kouhe3.effectframework.fabric.bridge.GrassRandomTickBridge;
 import io.github.kouhe3.effectframework.fabric.bridge.EntityTickBridge;
 import io.github.kouhe3.effectframework.fabric.ContentRegistrar;
+import io.github.kouhe3.effectframework.fabric.bridge.LevelStateAccessor;
 import io.github.kouhe3.effectframework.fabric.state.FabricStateStore;
 import io.github.kouhe3.effectframework.fabric.state.StateSavedData;
 import io.github.kouhe3.effectframework.meta.ProviderDescriptor;
@@ -207,14 +208,12 @@ public final class GrassRandomTickGameTests {
 
     @GameTest
     public void exclusiveRuleAppliesAndRequestsVanillaCancellation(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.BLOCK_RANDOM_TICK,
-                    BlockTargets.GRASS_BLOCK,
-                    SlotMode.EXCLUSIVE,
-                    ExclusiveTestRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK,
+                BlockTargets.GRASS_BLOCK,
+                SlotMode.EXCLUSIVE,
+                ExclusiveTestRule.class.getName()
+        )), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
             BlockPos absolute = helper.absolutePos(grassPos);
@@ -227,29 +226,25 @@ public final class GrassRandomTickGameTests {
                     block -> Component.literal("expected emerald block from EXCLUSIVE rule, got " + block)
             );
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-        }
+        });
     }
 
     @GameTest
     public void conflictingFoldSetBlocksAreRejectedAtRuntime(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        try {
-            BridgeRuntime.setDescriptors(List.of(
-                    new ProviderDescriptor(
-                            Slots.BLOCK_RANDOM_TICK,
-                            BlockTargets.GRASS_BLOCK,
-                            SlotMode.FOLD,
-                            ConflictRuleA.class.getName()
-                    ),
-                    new ProviderDescriptor(
-                            Slots.BLOCK_RANDOM_TICK,
-                            BlockTargets.GRASS_BLOCK,
-                            SlotMode.FOLD,
-                            ConflictRuleB.class.getName()
-                    )
-            ));
+        GameTestSupport.withDescriptors(helper, List.of(
+                new ProviderDescriptor(
+                        Slots.BLOCK_RANDOM_TICK,
+                        BlockTargets.GRASS_BLOCK,
+                        SlotMode.FOLD,
+                        ConflictRuleA.class.getName()
+                ),
+                new ProviderDescriptor(
+                        Slots.BLOCK_RANDOM_TICK,
+                        BlockTargets.GRASS_BLOCK,
+                        SlotMode.FOLD,
+                        ConflictRuleB.class.getName()
+                )
+        ), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
             BlockPos absolute = helper.absolutePos(grassPos);
@@ -263,38 +258,34 @@ public final class GrassRandomTickGameTests {
                 );
             }
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-        }
+        });
     }
 
     @GameTest
     public void chainRulesRunInDeclaredOrder(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        try {
+        GameTestSupport.withDescriptors(helper, List.of(
+                new ProviderDescriptor(
+                        Slots.BLOCK_RANDOM_TICK,
+                        BlockTargets.GRASS_BLOCK,
+                        SlotMode.CHAIN,
+                        ChainRuleSecond.class.getName(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        20
+                ),
+                new ProviderDescriptor(
+                        Slots.BLOCK_RANDOM_TICK,
+                        BlockTargets.GRASS_BLOCK,
+                        SlotMode.CHAIN,
+                        ChainRuleFirst.class.getName(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        10
+                )
+        ), () -> {
             // Deliberately pass the higher order first; the runtime must sort by order ascending.
-            BridgeRuntime.setDescriptors(List.of(
-                    new ProviderDescriptor(
-                            Slots.BLOCK_RANDOM_TICK,
-                            BlockTargets.GRASS_BLOCK,
-                            SlotMode.CHAIN,
-                            ChainRuleSecond.class.getName(),
-                            List.of(),
-                            List.of(),
-                            List.of(),
-                            20
-                    ),
-                    new ProviderDescriptor(
-                            Slots.BLOCK_RANDOM_TICK,
-                            BlockTargets.GRASS_BLOCK,
-                            SlotMode.CHAIN,
-                            ChainRuleFirst.class.getName(),
-                            List.of(),
-                            List.of(),
-                            List.of(),
-                            10
-                    )
-            ));
             BlockPos grassPos = new BlockPos(0, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
             helper.randomTick(grassPos);
@@ -304,22 +295,17 @@ public final class GrassRandomTickGameTests {
                     block -> Component.literal("expected later CHAIN provider to win, got " + block)
             );
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-        }
+        });
     }
 
     @GameTest
     public void statePersistsAcrossTicksForSameProvider(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.BLOCK_RANDOM_TICK,
-                    BlockTargets.GRASS_BLOCK,
-                    SlotMode.FOLD,
-                    StatefulCounterRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK,
+                BlockTargets.GRASS_BLOCK,
+                SlotMode.FOLD,
+                StatefulCounterRule.class.getName()
+        )), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
@@ -339,39 +325,33 @@ public final class GrassRandomTickGameTests {
                     block -> Component.literal("second tick should read state and write diamond, got " + block)
             );
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void chainProvidersShareStateInOrder(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(
-                    new ProviderDescriptor(
-                            Slots.BLOCK_RANDOM_TICK,
-                            BlockTargets.GRASS_BLOCK,
-                            SlotMode.CHAIN,
-                            ChainStateWriterRule.class.getName(),
-                            List.of(),
-                            List.of(),
-                            List.of(),
-                            10
-                    ),
-                    new ProviderDescriptor(
-                            Slots.BLOCK_RANDOM_TICK,
-                            BlockTargets.GRASS_BLOCK,
-                            SlotMode.CHAIN,
-                            ChainStateReaderRule.class.getName(),
-                            List.of(),
-                            List.of(),
-                            List.of(),
-                            20
-                    )
-            ));
+        GameTestSupport.withDescriptors(helper, List.of(
+                new ProviderDescriptor(
+                        Slots.BLOCK_RANDOM_TICK,
+                        BlockTargets.GRASS_BLOCK,
+                        SlotMode.CHAIN,
+                        ChainStateWriterRule.class.getName(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        10
+                ),
+                new ProviderDescriptor(
+                        Slots.BLOCK_RANDOM_TICK,
+                        BlockTargets.GRASS_BLOCK,
+                        SlotMode.CHAIN,
+                        ChainStateReaderRule.class.getName(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        20
+                )
+        ), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
@@ -385,23 +365,17 @@ public final class GrassRandomTickGameTests {
                     block -> Component.literal("later CHAIN provider should see state written by earlier provider, got " + block)
             );
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void clearStateEffectRemovesProviderState(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.BLOCK_RANDOM_TICK,
-                    BlockTargets.GRASS_BLOCK,
-                    SlotMode.FOLD,
-                    StatefulClearRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK,
+                BlockTargets.GRASS_BLOCK,
+                SlotMode.FOLD,
+                StatefulClearRule.class.getName()
+        )), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
@@ -419,10 +393,7 @@ public final class GrassRandomTickGameTests {
             helper.assertBlock(targetPos, block -> block == Blocks.STONE,
                     block -> Component.literal("third tick should see cleared state and write stone, got " + block));
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
@@ -451,15 +422,12 @@ public final class GrassRandomTickGameTests {
 
     @GameTest
     public void statePersistsToDiskAndCanBeReloaded(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.BLOCK_RANDOM_TICK,
-                    BlockTargets.GRASS_BLOCK,
-                    SlotMode.FOLD,
-                    StatefulCounterRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK,
+                BlockTargets.GRASS_BLOCK,
+                SlotMode.FOLD,
+                StatefulCounterRule.class.getName()
+        )), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
             helper.setBlock(new BlockPos(1, 1, 0), Blocks.AIR);
@@ -490,23 +458,17 @@ public final class GrassRandomTickGameTests {
                     "saved data file should contain the committed provider state"
             );
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void blockReplacementClearsPositionState(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.BLOCK_RANDOM_TICK,
-                    BlockTargets.GRASS_BLOCK,
-                    SlotMode.FOLD,
-                    StatefulCounterRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK,
+                BlockTargets.GRASS_BLOCK,
+                SlotMode.FOLD,
+                StatefulCounterRule.class.getName()
+        )), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
@@ -522,10 +484,7 @@ public final class GrassRandomTickGameTests {
             helper.assertBlock(targetPos, block -> block == Blocks.STONE,
                     block -> Component.literal("replacing the block should clear provider state, got " + block));
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
@@ -617,15 +576,12 @@ public final class GrassRandomTickGameTests {
 
     @GameTest
     public void removedRuleSeesStateBeforeCleanup(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.BLOCK_REMOVED,
-                    BlockTargets.GRASS_BLOCK,
-                    SlotMode.FOLD,
-                    RemovedReadsStateRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.BLOCK_REMOVED,
+                BlockTargets.GRASS_BLOCK,
+                SlotMode.FOLD,
+                RemovedReadsStateRule.class.getName()
+        )), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(5, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
@@ -651,23 +607,43 @@ public final class GrassRandomTickGameTests {
             helper.assertTrue(store.snapshot(dimension, corePos, scope).isEmpty(),
                     "state cleanup must also cover setBlock paths that skip removal callbacks");
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
+    }
+
+    @GameTest
+    public void throwingRemovedRuleCleansPreviousStateTracker(GameTestHelper helper) {
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.BLOCK_REMOVED,
+                BlockTargets.GRASS_BLOCK,
+                SlotMode.FOLD,
+                ThrowingRemovedRule.class.getName()
+        )), () -> {
+            BlockPos grassPos = new BlockPos(0, 1, 0);
+            helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
+            LevelStateAccessor accessor = (LevelStateAccessor) (Object) helper.getLevel();
+            helper.assertTrue(accessor.effectframework$pendingPreviousStateCount() == 0,
+                    "normal setBlock should leave no pending previous-state entries");
+            boolean thrown = false;
+            try {
+                helper.setBlock(grassPos, Blocks.AIR);
+            } catch (RuntimeException e) {
+                thrown = e.getMessage() != null && e.getMessage().contains("throwing removed rule");
+            }
+            helper.assertTrue(thrown, "removed rule failure should propagate through setBlock");
+            helper.assertTrue(accessor.effectframework$pendingPreviousStateCount() == 0,
+                    "exception path must clean previous-state entries");
+            helper.succeed();
+        });
     }
 
     @GameTest
     public void entityTickStateIsIsolatedPerEntity(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.ENTITY_TICK,
-                    "minecraft:pig",
-                    SlotMode.FOLD,
-                    EntityTickCounterRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.ENTITY_TICK,
+                "minecraft:pig",
+                SlotMode.FOLD,
+                EntityTickCounterRule.class.getName()
+        )), () -> {
             BlockPos p1 = new BlockPos(0, 1, 0);
             BlockPos p2 = new BlockPos(4, 1, 4);
             BlockPos target1 = new BlockPos(1, 1, 0);
@@ -690,60 +666,49 @@ public final class GrassRandomTickGameTests {
             helper.assertBlock(target2, block -> block == Blocks.STONE,
                     block -> Component.literal("second entity must start with isolated empty state, got " + block));
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void entityExclusiveOnlyCancelsWhenRequested(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.ENTITY_TICK,
+                "minecraft:pig",
+                SlotMode.EXCLUSIVE,
+                ExclusiveEntityRule.class.getName()
+        )), () -> {
             BlockPos pigPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(targetPos, Blocks.AIR);
             Pig pig = helper.spawn(EntityTypes.PIG, pigPos);
             pig.setNoAi(true);
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.ENTITY_TICK,
-                    "minecraft:pig",
-                    SlotMode.EXCLUSIVE,
-                    ExclusiveEntityRule.class.getName()
-            )));
             boolean cancel = EntityTickBridge.handle(pig, helper.getLevel());
             helper.assertTrue(!cancel, "EXCLUSIVE entity tick must not cancel vanilla tick by itself");
             helper.assertBlock(targetPos, block -> block == Blocks.EMERALD_BLOCK,
                     block -> Component.literal("exclusive entity rule should still apply effects, got " + block));
 
             helper.setBlock(targetPos, Blocks.AIR);
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
+            BridgeRuntime.runWithDescriptors(List.of(new ProviderDescriptor(
                     Slots.ENTITY_TICK,
                     "minecraft:pig",
                     SlotMode.EXCLUSIVE,
                     ExclusiveCancelEntityRule.class.getName()
-            )));
-            boolean cancelExplicit = EntityTickBridge.handle(pig, helper.getLevel());
-            helper.assertTrue(cancelExplicit, "withCancel() should request vanilla tick cancellation");
+            )), () -> {
+                boolean cancelExplicit = EntityTickBridge.handle(pig, helper.getLevel());
+                helper.assertTrue(cancelExplicit, "withCancel() should request vanilla tick cancellation");
+            });
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void entityTickDamageAndRemoveEffectsApply(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.ENTITY_TICK,
-                    "minecraft:pig",
-                    SlotMode.FOLD,
-                    EntityTickDamageRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.ENTITY_TICK,
+                "minecraft:pig",
+                SlotMode.FOLD,
+                EntityTickDamageRule.class.getName()
+        )), () -> {
             Pig pig = helper.spawn(EntityTypes.PIG, new BlockPos(0, 1, 0));
             pig.setNoAi(true);
             pig.setNoGravity(true);
@@ -752,77 +717,67 @@ public final class GrassRandomTickGameTests {
             helper.assertTrue(pig.getHealth() < before,
                     "DamageEntity effect should reduce living entity health");
 
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
+            BridgeRuntime.runWithDescriptors(List.of(new ProviderDescriptor(
                     Slots.ENTITY_TICK,
                     "minecraft:pig",
                     SlotMode.FOLD,
                     EntityTickRemoveRule.class.getName()
-            )));
-            Pig doomed = helper.spawn(EntityTypes.PIG, new BlockPos(4, 1, 4));
-            doomed.setNoAi(true);
-            doomed.setNoGravity(true);
-            doomed.tick();
-            helper.assertTrue(doomed.isRemoved(), "RemoveEntity effect should discard the entity");
+            )), () -> {
+                Pig doomed = helper.spawn(EntityTypes.PIG, new BlockPos(4, 1, 4));
+                doomed.setNoAi(true);
+                doomed.setNoGravity(true);
+                doomed.tick();
+                helper.assertTrue(doomed.isRemoved(), "RemoveEntity effect should discard the entity");
+            });
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void entityDamagedRuleAppliesAndCanCancel(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.ENTITY_DAMAGED,
+                "minecraft:pig",
+                SlotMode.FOLD,
+                EntityDamagedBlockRule.class.getName()
+        )), () -> {
             BlockPos pigPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(targetPos, Blocks.AIR);
             Pig pig = helper.spawn(EntityTypes.PIG, pigPos);
             pig.setNoAi(true);
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.ENTITY_DAMAGED,
-                    "minecraft:pig",
-                    SlotMode.FOLD,
-                    EntityDamagedBlockRule.class.getName()
-            )));
             boolean hurt = pig.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1.0f);
             helper.assertTrue(hurt, "normal damage should succeed with FOLD rule");
             helper.assertBlock(targetPos, block -> block == Blocks.GOLD_BLOCK,
                     block -> Component.literal("damaged slot should apply gold block, got " + block));
 
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
+            BridgeRuntime.runWithDescriptors(List.of(new ProviderDescriptor(
                     Slots.ENTITY_DAMAGED,
                     "minecraft:pig",
                     SlotMode.EXCLUSIVE,
                     EntityDamagedCancelRule.class.getName()
-            )));
-            Pig protectedPig = helper.spawn(EntityTypes.PIG, new BlockPos(4, 1, 4));
-            protectedPig.setNoAi(true);
-            float health = protectedPig.getHealth();
-            boolean cancelled = protectedPig.hurtServer(
-                    helper.getLevel(), helper.getLevel().damageSources().generic(), 1.0f);
-            helper.assertTrue(!cancelled, "cancelled damage event should return false");
-            helper.assertTrue(protectedPig.getHealth() == health,
-                    "cancelled damage must not reduce health");
+            )), () -> {
+                Pig protectedPig = helper.spawn(EntityTypes.PIG, new BlockPos(4, 1, 4));
+                protectedPig.setNoAi(true);
+                float health = protectedPig.getHealth();
+                boolean cancelled = protectedPig.hurtServer(
+                        helper.getLevel(), helper.getLevel().damageSources().generic(), 1.0f);
+                helper.assertTrue(!cancelled, "cancelled damage event should return false");
+                helper.assertTrue(protectedPig.getHealth() == health,
+                        "cancelled damage must not reduce health");
+            });
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void entityDeathRuleApplies(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.ENTITY_DEATH,
-                    "minecraft:pig",
-                    SlotMode.FOLD,
-                    EntityDeathBlockRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.ENTITY_DEATH,
+                "minecraft:pig",
+                SlotMode.FOLD,
+                EntityDeathBlockRule.class.getName()
+        )), () -> {
             BlockPos pigPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(targetPos, Blocks.AIR);
@@ -831,23 +786,17 @@ public final class GrassRandomTickGameTests {
             helper.assertBlock(targetPos, block -> block == Blocks.GOLD_BLOCK,
                     block -> Component.literal("death slot should apply gold block, got " + block));
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
     public void entitySpawnRuleApplies(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(new ProviderDescriptor(
-                    Slots.ENTITY_SPAWN,
-                    "minecraft:pig",
-                    SlotMode.FOLD,
-                    EntitySpawnBlockRule.class.getName()
-            )));
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.ENTITY_SPAWN,
+                "minecraft:pig",
+                SlotMode.FOLD,
+                EntitySpawnBlockRule.class.getName()
+        )), () -> {
             BlockPos spawnPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(targetPos, Blocks.AIR);
@@ -855,10 +804,7 @@ public final class GrassRandomTickGameTests {
             helper.assertBlock(targetPos, block -> block == Blocks.GOLD_BLOCK,
                     block -> Component.literal("spawn slot should apply gold block, got " + block));
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
     @GameTest
@@ -910,31 +856,28 @@ public final class GrassRandomTickGameTests {
 
     @GameTest
     public void corruptStateIsClearedAndRuleRetriedWithEmptyState(GameTestHelper helper) {
-        List<ProviderDescriptor> previous = BridgeRuntime.descriptors();
-        GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        try {
-            BridgeRuntime.setDescriptors(List.of(
-                    new ProviderDescriptor(
-                            Slots.BLOCK_RANDOM_TICK,
-                            BlockTargets.GRASS_BLOCK,
-                            SlotMode.CHAIN,
-                            CorruptStateWriterRule.class.getName(),
-                            List.of(),
-                            List.of(),
-                            List.of(),
-                            10
-                    ),
-                    new ProviderDescriptor(
-                            Slots.BLOCK_RANDOM_TICK,
-                            BlockTargets.GRASS_BLOCK,
-                            SlotMode.CHAIN,
-                            CorruptStateReaderRule.class.getName(),
-                            List.of(),
-                            List.of(),
-                            List.of(),
-                            20
-                    )
-            ));
+        GameTestSupport.withDescriptors(helper, List.of(
+                new ProviderDescriptor(
+                        Slots.BLOCK_RANDOM_TICK,
+                        BlockTargets.GRASS_BLOCK,
+                        SlotMode.CHAIN,
+                        CorruptStateWriterRule.class.getName(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        10
+                ),
+                new ProviderDescriptor(
+                        Slots.BLOCK_RANDOM_TICK,
+                        BlockTargets.GRASS_BLOCK,
+                        SlotMode.CHAIN,
+                        CorruptStateReaderRule.class.getName(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        20
+                )
+        ), () -> {
             BlockPos grassPos = new BlockPos(0, 1, 0);
             BlockPos targetPos = new BlockPos(1, 1, 0);
             helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
@@ -951,10 +894,7 @@ public final class GrassRandomTickGameTests {
                             .isEmpty(),
                     "corrupt chain scope should be cleared after recovery");
             helper.succeed();
-        } finally {
-            BridgeRuntime.setDescriptors(previous);
-            GrassRandomTickBridge.clearStateForTests(helper.getLevel());
-        }
+        });
     }
 
 }

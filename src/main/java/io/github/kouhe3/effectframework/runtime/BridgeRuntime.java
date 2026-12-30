@@ -21,7 +21,8 @@ import io.github.kouhe3.effectframework.meta.ProviderDescriptor;
 import module java.base;
 
 /// Pure-JVM provider registry populated by the pre-launch verifier. It resolves provider classes
-/// lazily when the bridge asks for the rules of a slot/target.
+/// lazily when the bridge asks for the rules of a slot/target. Tests and embedding callers can
+/// isolate descriptor sets for the duration of a lexical scope with [#runWithDescriptors].
 public final class BridgeRuntime {
     public record RegisteredRule(ProviderDescriptor descriptor, Object rule) {
         public String providerId() {
@@ -41,34 +42,53 @@ public final class BridgeRuntime {
         }
     }
 
-    private static final List<ProviderDescriptor> DESCRIPTORS = new ArrayList<>();
-    private static Map<String, List<RegisteredRule>> rulesByKey;
+    private static volatile BridgeRuntime global = new BridgeRuntime(List.of());
+    private static final ScopedValue<BridgeRuntime> SCOPED = ScopedValue.newInstance();
 
-    private BridgeRuntime() {
+    private final List<ProviderDescriptor> descriptors;
+    private Map<String, List<RegisteredRule>> rulesByKey;
+
+    public BridgeRuntime(Collection<ProviderDescriptor> descriptors) {
+        this.descriptors = List.copyOf(Objects.requireNonNull(descriptors, "descriptors"));
     }
 
-    public static synchronized void setDescriptors(Collection<ProviderDescriptor> descriptors) {
-        Objects.requireNonNull(descriptors, "descriptors");
-        DESCRIPTORS.clear();
-        DESCRIPTORS.addAll(descriptors);
-        rulesByKey = null;
+    public static void setDescriptors(Collection<ProviderDescriptor> descriptors) {
+        global = new BridgeRuntime(descriptors);
     }
 
-    public static synchronized List<ProviderDescriptor> descriptors() {
-        return List.copyOf(DESCRIPTORS);
+    public static List<ProviderDescriptor> descriptors() {
+        return current().registeredDescriptors();
     }
 
     /// Returns the registered rules for a slot/target, ordered by CHAIN order or class name.
-    public static synchronized List<RegisteredRule> rulesFor(String slot, String target) {
+    public static List<RegisteredRule> rulesFor(String slot, String target) {
+        return current().lookup(slot, target);
+    }
+
+    /// Runs an action with an isolated descriptor set bound to the current lexical scope.
+    public static void runWithDescriptors(Collection<ProviderDescriptor> descriptors, Runnable action) {
+        Objects.requireNonNull(action, "action");
+        ScopedValue.where(SCOPED, new BridgeRuntime(descriptors)).run(action);
+    }
+
+    public List<ProviderDescriptor> registeredDescriptors() {
+        return descriptors;
+    }
+
+    public synchronized List<RegisteredRule> lookup(String slot, String target) {
         Objects.requireNonNull(slot, "slot");
         Objects.requireNonNull(target, "target");
-        if (DESCRIPTORS.isEmpty()) {
+        if (descriptors.isEmpty()) {
             return List.of();
         }
         if (rulesByKey == null) {
             rulesByKey = instantiateAll();
         }
         return rulesByKey.getOrDefault(key(slot, target), List.of());
+    }
+
+    private static BridgeRuntime current() {
+        return SCOPED.isBound() ? SCOPED.get() : global;
     }
 
     public static List<RegisteredRule> rulesForBlockRandomTick(String target) {
@@ -127,14 +147,13 @@ public final class BridgeRuntime {
         return rulesFor(Slots.ENTITY_SPAWN, target);
     }
 
-    static synchronized void clearForTests() {
-        DESCRIPTORS.clear();
-        rulesByKey = null;
+    static void clearForTests() {
+        global = new BridgeRuntime(List.of());
     }
 
-    private static Map<String, List<RegisteredRule>> instantiateAll() {
+    private Map<String, List<RegisteredRule>> instantiateAll() {
         Map<String, List<ProviderDescriptor>> grouped = new LinkedHashMap<>();
-        for (ProviderDescriptor descriptor : DESCRIPTORS) {
+        for (ProviderDescriptor descriptor : descriptors) {
             grouped.computeIfAbsent(key(descriptor.slot(), descriptor.target()), _ -> new ArrayList<>()).add(descriptor);
         }
         Map<String, List<RegisteredRule>> result = new LinkedHashMap<>();
