@@ -204,9 +204,14 @@ public final class ExampleItemDeclaration {}
 - 基准：`RawAuditExtendedTest` 包含 800+ 合成文件在 5 秒阈值内完成、坏 JSON 降级、归档嵌套；
   `RawMixinAuditorTest` 覆盖误报/漏报边界（Inject+Inject 无 injection point 不报、不同 ordinal
   不报、不同 Redirect call site 不报、错误 overload 不报等）。
+- 真实 jar 基线：`docs/raw-audit-baseline.md`；可用 `gradle rawAudit -PrawAuditJars=...`
+  扫描外部 Fabric mod jar，输出包含 SHA-256、诊断和耗时的 JSON（`RawAuditCommand`）。
+  当前 W021/W022 只比较不同 modId 的 overlap，忽略同模内部 mixin 对。
 
 ## 机器可读资源
 
+- Agent skill：`.agents/skills/kouhe3-effect-framework/SKILL.md`（外部作者/LLM 的
+  provider、效果、配置、内容声明与验证流程入口）。
 - `src/main/resources/META-INF/bridge/slots.json`：14 个槽目录与效果/状态范围。
 - `src/main/resources/META-INF/bridge/provider.schema.json`：`providers.jsonl` 每行字段 schema。
 - `src/main/resources/META-INF/bridge/content.schema.json`：`content.jsonl` 每行字段 schema。
@@ -249,7 +254,7 @@ public final class ExampleItemDeclaration {}
 - `examples/rightclickharvest/`：RightClickHarvest（MIT）默认服务端行为的 100% bridge 重写示例，
   无 raw mixin、无 Fabric API 依赖；通过 10 个 class-selector provider 组合
   `BLOCK_USE` / `BLOCK_USE_ITEM`、`SetBlockState`、`DropLoot`、`DamageTool` 与
-  `BlockSnapshot`/`ItemSnapshot` 元数据。
+  `BlockSnapshot`/`ItemSnapshot` 元数据。PoC 报告见 `examples/rightclickharvest/POC_REPORT.md`。
 
 ## 边界
 
