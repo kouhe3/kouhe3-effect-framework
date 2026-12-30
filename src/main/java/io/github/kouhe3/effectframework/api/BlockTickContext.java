@@ -11,8 +11,23 @@ public record BlockTickContext(
         RuleRandom random,
         StateView state,
         BlockKey changedBlock,
-        BlockEvent event
+        BlockEvent event,
+        ConfigSnapshot config
 ) {
+    public BlockTickContext(
+            BlockKey target,
+            BlockPos pos,
+            BlockSnapshot self,
+            WorldSnapshot world,
+            TickInput input,
+            RuleRandom random,
+            StateView state,
+            BlockKey changedBlock,
+            BlockEvent event
+    ) {
+        this(target, pos, self, world, input, random, state, changedBlock, event, ConfigSnapshot.EMPTY);
+    }
+
     public BlockTickContext(
             BlockKey target,
             BlockPos pos,
@@ -22,7 +37,7 @@ public record BlockTickContext(
             RuleRandom random,
             StateView state
     ) {
-        this(target, pos, self, world, input, random, state, null, BlockEvent.none());
+        this(target, pos, self, world, input, random, state, null, BlockEvent.none(), ConfigSnapshot.EMPTY);
     }
 
     public BlockTickContext(
@@ -35,7 +50,7 @@ public record BlockTickContext(
             StateView state,
             BlockKey changedBlock
     ) {
-        this(target, pos, self, world, input, random, state, changedBlock, BlockEvent.none());
+        this(target, pos, self, world, input, random, state, changedBlock, BlockEvent.none(), ConfigSnapshot.EMPTY);
     }
 
     public BlockTickContext {
@@ -47,5 +62,6 @@ public record BlockTickContext(
         Objects.requireNonNull(random, "random");
         Objects.requireNonNull(state, "state");
         event = Objects.requireNonNull(event, "event");
+        config = Objects.requireNonNull(config, "config");
     }
 }

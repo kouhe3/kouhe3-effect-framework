@@ -27,6 +27,13 @@ public final class MyRule implements BlockRandomTickRule {
 }
 ```
 
+`@Provides(target = ...)` 支持三种选择器：精确 id（`minecraft:wheat`）、方块标签
+（`#minecraft:crops`）与方块类层级（`class:net.minecraft.world.level.block.CropBlock`）。
+运行时按精确 id → 标签 → 类/父类/接口顺序匹配；多个选择器同时命中时仅允许 FOLD 组合，
+非 FOLD 重叠报 `BRIDGE-E058`。`BlockSnapshot` 提供 `properties`、`propertyOptions`（属性全部
+可能值）、`tags` 与 `classes`；`ItemSnapshot` 提供 `tags` 与 `components`（组件 id → 字符串值，
+holder 类组件取注册表 id，例如 `minecraft:block_transformer = minecraft:hoe`）。
+
 - `FOLD`：同目标多 provider 共存，基于同一 tick 前快照计算，effect 冲突运行时抛 `BRIDGE-E051`。
 - `EXCLUSIVE`：同目标至多一个 provider；方块类槽取消原版行为；`ENTITY_TICK` 不再仅因 `EXCLUSIVE`
   取消整个实体 tick，必须返回 `RuleResult.withCancel()`；实体事件槽的 `EXCLUSIVE` 取消原版事件。
@@ -53,8 +60,8 @@ public final class MyRule implements BlockRandomTickRule {
 | `BLOCK_NEIGHBOR_CHANGED` | `BlockNeighborChangedRule` | 方块 id | `changedBlock` 为邻居来源方块 |
 | `BLOCK_PLACED` | `BlockPlacedRule` | 方块 id | `changedBlock` 为放置前旧方块 |
 | `BLOCK_REMOVED` | `BlockRemovedRule` | 方块 id | 移除前读取旧方块状态；`changedBlock` 为替换方块 |
-| `BLOCK_USE` | `BlockUseRule` | 方块 id | `context.event()`：actorId、hitFace |
-| `BLOCK_USE_ITEM` | `BlockUseItemRule` | 方块 id | `context.event()`：item、actorId、hand、hitFace |
+| `BLOCK_USE` | `BlockUseRule` | 方块 id | `context.event()`：item（主手实际持有物，含 `useWithoutItem` 回退路径）、actorId、hitFace、sneaking、player（PlayerSnapshot） |
+| `BLOCK_USE_ITEM` | `BlockUseItemRule` | 方块 id | `context.event()`：item、actorId、hand、hitFace、sneaking、player（PlayerSnapshot） |
 | `BLOCK_BREAK` | `BlockBreakRule` | 方块 id | `context.event()`：tool、actorId；可 `DropItem` |
 | `CONTAINER_CHANGED` | `ContainerChangedRule` | 方块实体类型 id、实体容器类型 id（如 `minecraft:hopper_minecart`）或 `minecraft:player_inventory` | `context.event()`：slotIndex、beforeItem、afterItem；玩家背包的 actorId 为玩家 UUID，玩家背包与实体容器 state 按实体 UUID 隔离（移动不丢失）；覆盖 `setItem`/`removeItem`/`clearContent` |
 | `BLOCK_ENTITY_TICK` | `BlockEntityTickRule` | 方块实体类型 id | 方块实体 ticker |
@@ -65,10 +72,20 @@ public final class MyRule implements BlockRandomTickRule {
 
 效果（`Effect`）：
 
-- `SetBlock(pos, block)`、`ScheduleTick(pos, delay)`、`ClearState(key)`；
-- `DropItem(pos, item, count)`、`SpawnEntity(typeId, pos)`（所有槽可用，解析失败报 `E052/E053/E055/E056`）；
+- `SetBlock(pos, block)`、`SetBlockState(pos, block, properties)`、`ScheduleTick(pos, delay)`、`ClearState(key)`；
+- `DropItem(pos, item, count)`、`DropLoot(pos, removeReplantItem)`、`SpawnEntity(typeId, pos)`（所有槽可用，解析失败报 `E052/E053/E055/E056/E057`）；
+- `DamageTool(amount)`（玩家交互槽，消耗当前交互工具耐久；无玩家上下文报 `E054`）；
+- `CauseExhaustion(amount)`、`ChangeExperience(amount)`、`AwardExperience(amount)`、
+  `PlaySound(soundId, source, volume, pitch)`、`AwardStat(statType, target)`（玩家交互槽；
+  `PlaySound` 按当前方块位置播放，`AwardStat` 支持 `block_mined`/`item_used`/`entity_killed`/`custom`；
+  缺少玩家上下文报 `E054`，未知 sound/stat 报 `E059`）；
 - `DamageEntity(amount)`、`RemoveEntity()`（仅实体槽可用，其他槽抛 `E054`）；
 - 规则返回 null/效果 null 报 `E050`；同位置冲突 SetBlock 报 `E051`。
+
+运行时配置以不可变 `ConfigSnapshot` 注入 `BlockTickContext.config()`；规则只读快照，不读文件。
+框架在 `config/kouhe3-effect-framework.properties` 存在时由 bridge 以 UTF-8 properties 加载，
+否则为空快照；测试/嵌入方可用 `BridgeRuntime.runWithConfig(...)` 注入。`PlayerSnapshot`
+提供 `infiniteMaterials`、`foodLevel`、`experienceLevel`，避免规则直接接触玩家对象。
 
 `SimpleContainer` 没有世界上下文，需要在拥有者侧通过
 `ContainerChangedBridge.bindSimpleContainer(container, level, pos, target, stateEntityId)`
@@ -208,8 +225,10 @@ public final class ExampleItemDeclaration {}
   `E083/E084`（属性/资源声明非法），`E085`（缺少生成的资源），
   `E080/E081/E082`（注解处理器阶段错误），`E086`（已有资源无法合并/生成冲突），
   `E087`（共享资源策略冲突）。
-- 运行时/状态：`E052/E053`（方块 id 解析），`E054`（槽不支持该效果），
-  `E055`（物品 id 解析），`E056`（实体类型解析），`E070`（状态解码失败），
+- 运行时/状态：`E052/E053`（方块 id 解析），`E054`（槽不支持该效果/缺少交互上下文），
+  `E055`（物品 id 解析），`E056`（实体类型解析），`E057`（方块状态属性名/值非法），`E070`（状态解码失败），
+  `E058`（多个目标选择器重叠命中且包含非 FOLD provider），
+  `E059`（sound/stat/stat target 无法解析或未知），
   `E071`（状态编码失败），`E072`（状态 key/value 超限）。
 - Raw/加载期警告：`W010/W011`（provider 类字节缺失/不可读），`W012/W013`（mixin 配置/类缺失），
   `W020/W021/W022/W023`（raw mixin 目标/重叠/顺序/契约重复），`W030–W039`（raw content）。
@@ -224,6 +243,13 @@ public final class ExampleItemDeclaration {}
 - `gradle verifyConflictPreLaunch`：期望启动前拒绝冲突 mod（`BRIDGE-E041`）。
 - `gradle verifyPersistenceRestart`：两个独立服务端进程共用世界目录验证状态跨重启保留，删除世界目录后再次启动确认状态随世界文件清除。
 - `gradle build`：运行以上检查与打包。
+
+## 真实模组重写 PoC
+
+- `examples/rightclickharvest/`：RightClickHarvest（MIT）默认服务端行为的 100% bridge 重写示例，
+  无 raw mixin、无 Fabric API 依赖；通过 10 个 class-selector provider 组合
+  `BLOCK_USE` / `BLOCK_USE_ITEM`、`SetBlockState`、`DropLoot`、`DamageTool` 与
+  `BlockSnapshot`/`ItemSnapshot` 元数据。
 
 ## 边界
 

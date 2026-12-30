@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "rightclickharvest",
+  "version": "1.0.0",
+  "name": "Right Click Harvest (bridge rewrite)",
+  "description": "100% bridge rewrite PoC of RightClickHarvest using kouhe3 Effect Framework slots.",
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "kouhe3_effect_framework": "*"
+  }
+}

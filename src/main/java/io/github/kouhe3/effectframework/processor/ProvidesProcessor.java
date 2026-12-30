@@ -33,7 +33,8 @@ import javax.tools.StandardLocation;
 public final class ProvidesProcessor extends AbstractProcessor {
     public static final String PROVIDES = "io.github.kouhe3.effectframework.api.Provides";
     public static final String METADATA_PATH = "META-INF/bridge/providers.jsonl";
-    private static final Pattern TARGET_PATTERN = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
+    private static final Pattern TARGET_PATTERN = Pattern.compile(
+            "(?:[a-z0-9_.-]+:[a-z0-9_./-]+|#[a-z0-9_.-]+:[a-z0-9_./-]+|class:[A-Za-z_$][A-Za-z0-9_$.]*)");
     private static final Pattern CONTRACT_PATTERN = Pattern.compile(
             "(?:[a-z0-9_.-]+/)?[a-z0-9_.-]+:[a-z0-9_./-]+(?:@[1-9][0-9]*)?");
 

@@ -3,6 +3,7 @@ package io.github.kouhe3.effectframework.api;
 import io.github.kouhe3.effectframework.fixtures.AllowedRule;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,13 @@ class CoreApiTest {
         BlockPos pos = new BlockPos(0, 64, 0);
         assertThrows(IllegalArgumentException.class, () -> Effect.scheduleTick(pos, 0));
         assertThrows(NullPointerException.class, () -> Effect.setBlock(pos, null));
+        assertThrows(IllegalArgumentException.class, () -> Effect.causeExhaustion(0.0f));
+        assertThrows(IllegalArgumentException.class, () -> Effect.changeExperience(0));
+        assertThrows(IllegalArgumentException.class, () -> Effect.awardExperience(0));
+        assertThrows(IllegalArgumentException.class,
+                () -> Effect.playSound("bad", "PLAYERS", 1.0f, 1.0f));
+        assertThrows(IllegalArgumentException.class,
+                () -> Effect.awardStat("bad", "minecraft:stone"));
         assertEquals(new Effect.SetBlock(pos, BlockKey.of("minecraft:dirt")),
                 new Effect.SetBlock(pos, BlockKey.of("minecraft:dirt")));
     }
@@ -99,5 +107,36 @@ class CoreApiTest {
         List<Effect> copy = List.copyOf(effects);
         effects.clear();
         assertEquals(1, copy.size());
+    }
+
+    @Test
+    void configSnapshotCopiesValuesAndParsesPrimitives() {
+        Map<String, String> mutable = new LinkedHashMap<>();
+        mutable.put("rightclickharvest.requireHoe", "true");
+        mutable.put("rightclickharvest.harvestInRadius", "false");
+        mutable.put("rightclickharvest.cooldown", " 12 ");
+        ConfigSnapshot config = ConfigSnapshot.of(mutable);
+        mutable.put("rightclickharvest.requireHoe", "false");
+
+        assertTrue(config.getBoolean("rightclickharvest.requireHoe", false));
+        assertEquals(false, config.getBoolean("rightclickharvest.harvestInRadius", true));
+        assertEquals(12, config.getInt("rightclickharvest.cooldown", 0));
+        assertEquals("fallback", config.get("missing", "fallback"));
+        assertEquals(7, config.getInt("missing.int", 7));
+        assertEquals(false, config.getBoolean("missing.bool", false));
+        assertEquals(true, config.getBoolean("missing.bool", true));
+        assertThrows(UnsupportedOperationException.class,
+                () -> config.values().put("new", "value"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ConfigSnapshot(Map.of(" ", "value")));
+        assertEquals(ConfigSnapshot.EMPTY, ConfigSnapshot.of(Map.of()));
+    }
+
+    @Test
+    void playerSnapshotValidatesResourceCounters() {
+        assertEquals(false, PlayerSnapshot.NONE.infiniteMaterials());
+        assertEquals(20, PlayerSnapshot.NONE.foodLevel());
+        assertThrows(IllegalArgumentException.class, () -> new PlayerSnapshot(false, -1, 0));
+        assertThrows(IllegalArgumentException.class, () -> new PlayerSnapshot(true, 20, -1));
     }
 }

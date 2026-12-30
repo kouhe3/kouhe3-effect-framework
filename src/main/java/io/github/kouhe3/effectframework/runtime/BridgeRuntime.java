@@ -11,6 +11,7 @@ import io.github.kouhe3.effectframework.api.BlockUseItemRule;
 import io.github.kouhe3.effectframework.api.BlockUseRule;
 import io.github.kouhe3.effectframework.api.BlockBreakRule;
 import io.github.kouhe3.effectframework.api.ContainerChangedRule;
+import io.github.kouhe3.effectframework.api.ConfigSnapshot;
 import io.github.kouhe3.effectframework.api.EntityDamagedRule;
 import io.github.kouhe3.effectframework.api.EntityDeathRule;
 import io.github.kouhe3.effectframework.api.EntitySpawnRule;
@@ -46,14 +47,28 @@ public final class BridgeRuntime {
     private static final ScopedValue<BridgeRuntime> SCOPED = ScopedValue.newInstance();
 
     private final List<ProviderDescriptor> descriptors;
+    private final ConfigSnapshot config;
     private Map<String, List<RegisteredRule>> rulesByKey;
 
     public BridgeRuntime(Collection<ProviderDescriptor> descriptors) {
+        this(descriptors, ConfigSnapshot.EMPTY);
+    }
+
+    public BridgeRuntime(Collection<ProviderDescriptor> descriptors, ConfigSnapshot config) {
         this.descriptors = List.copyOf(Objects.requireNonNull(descriptors, "descriptors"));
+        this.config = Objects.requireNonNull(config, "config");
     }
 
     public static void setDescriptors(Collection<ProviderDescriptor> descriptors) {
-        global = new BridgeRuntime(descriptors);
+        global = new BridgeRuntime(descriptors, ConfigSnapshot.EMPTY);
+    }
+
+    public static void setConfig(ConfigSnapshot config) {
+        global = new BridgeRuntime(global.descriptors, Objects.requireNonNull(config, "config"));
+    }
+
+    public static ConfigSnapshot configSnapshot() {
+        return current().config;
     }
 
     public static List<ProviderDescriptor> descriptors() {
@@ -65,14 +80,39 @@ public final class BridgeRuntime {
         return current().lookup(slot, target);
     }
 
+    /// Returns rules matching any exact/tag/class target selector for a slot.
+    public static List<RegisteredRule> rulesForTargets(String slot, Collection<String> targets) {
+        return current().lookupTargets(slot, targets);
+    }
+
     /// Runs an action with an isolated descriptor set bound to the current lexical scope.
     public static void runWithDescriptors(Collection<ProviderDescriptor> descriptors, Runnable action) {
         Objects.requireNonNull(action, "action");
-        ScopedValue.where(SCOPED, new BridgeRuntime(descriptors)).run(action);
+        runWithDescriptors(descriptors, ConfigSnapshot.EMPTY, action);
+    }
+
+    public static void runWithDescriptors(
+            Collection<ProviderDescriptor> descriptors,
+            ConfigSnapshot config,
+            Runnable action
+    ) {
+        Objects.requireNonNull(action, "action");
+        ScopedValue.where(SCOPED, new BridgeRuntime(descriptors, config)).run(action);
+    }
+
+    public static void runWithConfig(ConfigSnapshot config, Runnable action) {
+        Objects.requireNonNull(config, "config");
+        Objects.requireNonNull(action, "action");
+        BridgeRuntime parent = current();
+        ScopedValue.where(SCOPED, new BridgeRuntime(parent.descriptors, config)).run(action);
     }
 
     public List<ProviderDescriptor> registeredDescriptors() {
         return descriptors;
+    }
+
+    public ConfigSnapshot config() {
+        return config;
     }
 
     public synchronized List<RegisteredRule> lookup(String slot, String target) {
@@ -85,6 +125,39 @@ public final class BridgeRuntime {
             rulesByKey = instantiateAll();
         }
         return rulesByKey.getOrDefault(key(slot, target), List.of());
+    }
+
+    public synchronized List<RegisteredRule> lookupTargets(String slot, Collection<String> targets) {
+        Objects.requireNonNull(slot, "slot");
+        Objects.requireNonNull(targets, "targets");
+        if (descriptors.isEmpty()) {
+            return List.of();
+        }
+        if (rulesByKey == null) {
+            rulesByKey = instantiateAll();
+        }
+        Map<String, RegisteredRule> matched = new LinkedHashMap<>();
+        Set<String> matchedGroups = new LinkedHashSet<>();
+        for (String target : targets) {
+            Objects.requireNonNull(target, "target");
+            List<RegisteredRule> rules = rulesByKey.getOrDefault(key(slot, target), List.of());
+            if (!rules.isEmpty()) {
+                matchedGroups.add(target);
+            }
+            for (RegisteredRule rule : rules) {
+                matched.putIfAbsent(rule.providerId(), rule);
+            }
+        }
+        if (matched.isEmpty()) {
+            return List.of();
+        }
+        if (matchedGroups.size() > 1
+                && matched.values().stream().anyMatch(rule -> rule.mode() != SlotMode.FOLD)) {
+            throw new IllegalStateException(
+                    "BRIDGE-E058: overlapping selector targets " + matchedGroups
+                            + " for " + slot + " contain non-FOLD providers");
+        }
+        return List.copyOf(matched.values());
     }
 
     private static BridgeRuntime current() {

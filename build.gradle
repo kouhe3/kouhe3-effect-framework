@@ -43,6 +43,7 @@ configurations {
     conflictMod
     rawMixinMod
     persistenceMod
+    rightClickHarvestMod
 }
 
 dependencies {
@@ -54,6 +55,7 @@ dependencies {
     conflictMod project(':conflict-rules')
     rawMixinMod project(':raw-mixin-fixture')
     persistenceMod project(':persistence-fixture')
+    rightClickHarvestMod project(':rightclickharvest')
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
@@ -208,6 +210,7 @@ loom {
         gameTest {
             mods.from configurations.grassMod
             mods.from configurations.rawMixinMod
+            mods.from configurations.rightClickHarvestMod
         }
         clientGameTest {
             mods.from configurations.grassMod

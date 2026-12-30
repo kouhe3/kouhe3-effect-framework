@@ -13,6 +13,8 @@ rootProject.name = 'kouhe3-effect-framework'
 
 include 'grass-rules'
 project(':grass-rules').projectDir = file('examples/grass-rules')
+include 'rightclickharvest'
+project(':rightclickharvest').projectDir = file('examples/rightclickharvest')
 include 'conflict-rules'
 project(':conflict-rules').projectDir = file('examples/conflict-rules')
 include 'raw-mixin-fixture'

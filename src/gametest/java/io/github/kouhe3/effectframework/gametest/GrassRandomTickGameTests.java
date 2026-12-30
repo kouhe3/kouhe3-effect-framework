@@ -33,6 +33,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -517,6 +518,42 @@ public final class GrassRandomTickGameTests {
         helper.assertBlock(targetPos, block -> block == Blocks.EMERALD_BLOCK,
                 block -> Component.literal("use-item slot should apply emerald block, got " + block));
         helper.succeed();
+    }
+
+    @GameTest
+    public void playerPresentationEffectsApplyInBlockUse(GameTestHelper helper) {
+        GameTestSupport.withDescriptors(helper, List.of(new ProviderDescriptor(
+                Slots.BLOCK_USE,
+                BlockTargets.GRASS_BLOCK,
+                SlotMode.FOLD,
+                PlayerEffectsUseRule.class.getName()
+        )), () -> {
+            BlockPos grassPos = new BlockPos(0, 1, 0);
+            helper.setBlock(grassPos, Blocks.GRASS_BLOCK);
+            ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+            player.getInventory().setItem(
+                    player.getInventory().getSelectedSlot(), new ItemStack(Items.DIAMOND_HOE));
+            player.getFoodData().setFoodLevel(20);
+            player.getFoodData().setSaturation(5.0f);
+            player.getFoodData().addExhaustion(4.0f);
+            net.minecraft.core.BlockPos abs = helper.absolutePos(grassPos);
+            player.setPos(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5);
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false);
+            helper.getBlockState(grassPos).useWithoutItem(helper.getLevel(), player, hit);
+
+            helper.assertTrue(player.totalExperience >= 3,
+                    "ChangeExperience should add experience points, got " + player.totalExperience);
+            helper.assertEntityPresent(EntityTypes.EXPERIENCE_ORB);
+            helper.assertTrue(player.getStats().getValue(Stats.BLOCK_MINED, Blocks.GRASS_BLOCK) >= 1,
+                    "AwardStat should increment block_mined stat");
+            helper.assertTrue(player.getStats().getValue(Stats.ITEM_USED, Items.DIAMOND_HOE) >= 1,
+                    "AwardStat should increment item_used stat");
+            player.getFoodData().tick(player);
+            helper.assertTrue(player.getFoodData().getSaturationLevel() < 5.0f,
+                    "CauseExhaustion should increase food exhaustion, saturation="
+                            + player.getFoodData().getSaturationLevel());
+            helper.succeed();
+        });
     }
 
     @GameTest

@@ -10,7 +10,9 @@
     "fabric-gametest": [
       "io.github.kouhe3.effectframework.gametest.GrassRandomTickGameTests",
       "io.github.kouhe3.effectframework.gametest.ContainerGameTests",
-      "io.github.kouhe3.effectframework.gametest.StateCleanupGameTests"
+      "io.github.kouhe3.effectframework.gametest.StateCleanupGameTests",
+      "io.github.kouhe3.effectframework.gametest.RightClickHarvestGameTests",
+      "io.github.kouhe3.effectframework.gametest.TargetSelectorGameTests"
     ],
     "fabric-client-gametest": [
       "io.github.kouhe3.effectframework.gametest.ContentResourceClientGameTest"

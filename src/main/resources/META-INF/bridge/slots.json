@@ -6,7 +6,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockRandomTickRule",
       "targets": ["minecraft:grass_block"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -14,7 +14,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockScheduledTickRule",
       "targets": ["minecraft:grass_block"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -22,7 +22,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockNeighborChangedRule",
       "targets": ["minecraft:grass_block"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -30,7 +30,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockPlacedRule",
       "targets": ["minecraft:grass_block"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -38,7 +38,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockRemovedRule",
       "targets": ["minecraft:grass_block"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -46,7 +46,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockUseRule",
       "targets": ["minecraft:grass_block"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "DamageTool", "SpawnEntity", "CauseExhaustion", "ChangeExperience", "AwardExperience", "PlaySound", "AwardStat"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -54,7 +54,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockUseItemRule",
       "targets": ["minecraft:grass_block"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "DamageTool", "SpawnEntity", "CauseExhaustion", "ChangeExperience", "AwardExperience", "PlaySound", "AwardStat"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -62,7 +62,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockBreakRule",
       "targets": ["minecraft:grass_block"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -70,7 +70,7 @@
       "interface": "io.github.kouhe3.effectframework.api.ContainerChangedRule",
       "targets": ["minecraft:chest", "minecraft:player_inventory", "minecraft:hopper_minecart", "minecraft:chest_minecart", "minecraft:simple_container"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity"],
       "stateScopes": {
         "FOLD": "provider (player_inventory and entity containers use entity-uuid)",
         "EXCLUSIVE": "provider (player_inventory and entity containers use entity-uuid)",
@@ -82,7 +82,7 @@
       "interface": "io.github.kouhe3.effectframework.api.BlockEntityTickRule",
       "targets": ["minecraft:furnace", "minecraft:chest"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity"],
       "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
     },
     {
@@ -90,7 +90,7 @@
       "interface": "io.github.kouhe3.effectframework.api.EntityTickRule",
       "targets": ["minecraft:pig"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity", "DamageEntity", "RemoveEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity", "DamageEntity", "RemoveEntity"],
       "stateScopes": {"FOLD": "provider:entity-uuid", "EXCLUSIVE": "provider:entity-uuid", "CHAIN": "shared:entity-uuid"}
     },
     {
@@ -98,7 +98,7 @@
       "interface": "io.github.kouhe3.effectframework.api.EntityDamagedRule",
       "targets": ["minecraft:pig"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity", "DamageEntity", "RemoveEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity", "DamageEntity", "RemoveEntity"],
       "stateScopes": {"FOLD": "provider:entity-uuid", "EXCLUSIVE": "provider:entity-uuid", "CHAIN": "shared:entity-uuid"}
     },
     {
@@ -106,7 +106,7 @@
       "interface": "io.github.kouhe3.effectframework.api.EntityDeathRule",
       "targets": ["minecraft:pig"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity", "DamageEntity", "RemoveEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity", "DamageEntity", "RemoveEntity"],
       "stateScopes": {"FOLD": "provider:entity-uuid", "EXCLUSIVE": "provider:entity-uuid", "CHAIN": "shared:entity-uuid"}
     },
     {
@@ -114,7 +114,7 @@
       "interface": "io.github.kouhe3.effectframework.api.EntitySpawnRule",
       "targets": ["minecraft:pig"],
       "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
-      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity", "DamageEntity", "RemoveEntity"],
+      "effects": ["SetBlock", "SetBlockState", "ScheduleTick", "ClearState", "DropItem", "DropLoot", "SpawnEntity", "DamageEntity", "RemoveEntity"],
       "stateScopes": {"FOLD": "provider:entity-uuid", "EXCLUSIVE": "provider:entity-uuid", "CHAIN": "shared:entity-uuid"}
     }
   ]

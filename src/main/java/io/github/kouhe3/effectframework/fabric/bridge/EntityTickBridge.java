@@ -25,6 +25,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 
 /// Dispatches entity slots (tick, damaged, death, spawn) with per-entity UUID state scoping.
 public final class EntityTickBridge {
@@ -254,11 +256,15 @@ public final class EntityTickBridge {
     private record PendingState(String scope, Map<StateKey<?>, Object> writes) {
     }
 
+    private record BlockWrite(BlockKey block, Map<String, String> properties) {
+    }
+
     private static final class EffectBuffer {
-        private final Map<BlockPos, BlockKey> setBlocks = new LinkedHashMap<>();
+        private final Map<BlockPos, BlockWrite> setBlocks = new LinkedHashMap<>();
         private final Map<BlockPos, String> owners = new HashMap<>();
         private final List<Effect.ScheduleTick> ticks = new ArrayList<>();
         private final List<Effect.DropItem> drops = new ArrayList<>();
+        private final List<Effect.DropLoot> loot = new ArrayList<>();
         private final List<Effect.SpawnEntity> spawns = new ArrayList<>();
         private final List<PendingClear> clears = new ArrayList<>();
         private final List<PendingState> states = new ArrayList<>();
@@ -273,28 +279,52 @@ public final class EntityTickBridge {
             }
             switch (effect) {
                 case Effect.SetBlock setBlock -> {
-                    BlockKey previous = setBlocks.putIfAbsent(setBlock.pos(), setBlock.block());
-                    if (previous != null && !previous.equals(setBlock.block())) {
-                        throw new IllegalStateException(
-                                "BRIDGE-E051: conflicting SetBlock at " + setBlock.pos()
-                                        + " between providers " + owners.get(setBlock.pos())
-                                        + " and " + providerId);
-                    }
-                    owners.putIfAbsent(setBlock.pos(), providerId);
+                    addBlockWrite(
+                            setBlocks,
+                            owners,
+                            setBlock.pos(),
+                            new BlockWrite(setBlock.block(), Map.of()),
+                            providerId
+                    );
+                }
+                case Effect.SetBlockState setBlockState -> {
+                    addBlockWrite(
+                            setBlocks,
+                            owners,
+                            setBlockState.pos(),
+                            new BlockWrite(setBlockState.block(), setBlockState.properties()),
+                            providerId
+                    );
                 }
                 case Effect.ScheduleTick tick -> ticks.add(tick);
                 case Effect.ClearState clear -> clears.add(new PendingClear(scope, clear.key().id()));
                 case Effect.DropItem drop -> drops.add(drop);
+                case Effect.DropLoot dropLoot -> loot.add(dropLoot);
+                case Effect.DamageTool _ -> throw new IllegalStateException(
+                        "BRIDGE-E054: DamageTool requires a player interaction context (provider "
+                                + providerId + ")");
                 case Effect.SpawnEntity spawn -> spawns.add(spawn);
                 case Effect.DamageEntity damageEntity -> damage += damageEntity.amount();
                 case Effect.RemoveEntity _ -> remove = true;
+                case Effect.CauseExhaustion _, Effect.ChangeExperience _, Effect.AwardExperience _,
+                     Effect.AwardStat _ -> throw new IllegalStateException(
+                        "BRIDGE-E054: player presentation effect requires a block interaction context"
+                                + " (provider " + providerId + ")");
+                case Effect.PlaySound _ -> throw new IllegalStateException(
+                        "BRIDGE-E054: PlaySound is not supported in entity slots (provider "
+                                + providerId + ")");
             }
         }
 
         private void apply(ServerLevel level, StateStore store, String dimension, String entityId, Entity entity) {
-            for (Map.Entry<BlockPos, BlockKey> write : setBlocks.entrySet()) {
-                var block = EffectRuntime.resolveBlock(write.getValue(), write.getKey());
-                level.setBlockAndUpdate(EffectRuntime.toMcPos(write.getKey()), block.defaultBlockState());
+            for (Effect.DropLoot dropLoot : loot) {
+                EffectRuntime.dropLoot(
+                        level, dropLoot.pos(), null, ItemStack.EMPTY, dropLoot.removeReplantItem());
+            }
+            for (Map.Entry<BlockPos, BlockWrite> write : setBlocks.entrySet()) {
+                BlockState state = EffectRuntime.resolveBlockState(
+                        write.getValue().block(), write.getKey(), write.getValue().properties());
+                level.setBlockAndUpdate(EffectRuntime.toMcPos(write.getKey()), state);
             }
             for (Effect.ScheduleTick tick : ticks) {
                 EffectRuntime.scheduleTick(level, tick.pos(), tick.delayTicks());
@@ -323,6 +353,23 @@ public final class EntityTickBridge {
                     }
                 });
             }
+        }
+
+        private static void addBlockWrite(
+                Map<BlockPos, BlockWrite> setBlocks,
+                Map<BlockPos, String> owners,
+                BlockPos pos,
+                BlockWrite write,
+                String providerId
+        ) {
+            BlockWrite previous = setBlocks.putIfAbsent(pos, write);
+            if (previous != null && !previous.equals(write)) {
+                throw new IllegalStateException(
+                        "BRIDGE-E051: conflicting SetBlock at " + pos
+                                + " between providers " + owners.get(pos)
+                                + " and " + providerId);
+            }
+            owners.putIfAbsent(pos, providerId);
         }
     }
 

@@ -131,6 +131,36 @@ class ProvidesProcessorTest {
     }
 
     @Test
+    void acceptsTagAndClassTargetSelectors() throws IOException {
+        CompileResult result = compile(Map.of(
+                "testmod/TagRule.java", """
+                        package testmod;
+                        import io.github.kouhe3.effectframework.api.*;
+                        @Provides(slot = Slots.BLOCK_RANDOM_TICK, target = "#minecraft:crops", mode = SlotMode.FOLD)
+                        public final class TagRule implements BlockRandomTickRule {
+                            @Override public RuleResult apply(BlockTickContext context) { return RuleResult.empty(); }
+                        }
+                        """,
+                "testmod/ClassRule.java", """
+                        package testmod;
+                        import io.github.kouhe3.effectframework.api.*;
+                        @Provides(slot = Slots.BLOCK_RANDOM_TICK,
+                                  target = "class:net.minecraft.world.level.block.CropBlock",
+                                  mode = SlotMode.FOLD)
+                        public final class ClassRule implements BlockRandomTickRule {
+                            @Override public RuleResult apply(BlockTickContext context) { return RuleResult.empty(); }
+                        }
+                        """
+        ));
+        assertTrue(result.success(), () -> result.diagnostics().toString());
+        Path metadata = result.outDir().resolve("META-INF/bridge/providers.jsonl");
+        List<String> lines = Files.readAllLines(metadata, StandardCharsets.UTF_8).stream()
+                .filter(line -> !line.isBlank()).toList();
+        assertEquals(List.of("#minecraft:crops", "class:net.minecraft.world.level.block.CropBlock"),
+                lines.stream().map(ProviderDescriptor::parseJsonLine).map(ProviderDescriptor::target).sorted().toList());
+    }
+
+    @Test
     void rejectsDuplicateExclusiveProvidersInSameCompile() throws IOException {
         CompileResult result = compile(Map.of(
                 "testmod/ExclusiveA.java", """
