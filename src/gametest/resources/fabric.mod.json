@@ -10,6 +10,9 @@
     "fabric-gametest": [
       "io.github.kouhe3.effectframework.gametest.GrassRandomTickGameTests",
       "io.github.kouhe3.effectframework.gametest.ContainerGameTests"
+    ],
+    "fabric-client-gametest": [
+      "io.github.kouhe3.effectframework.gametest.ContentResourceClientGameTest"
     ]
   },
   "depends": {

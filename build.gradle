@@ -20,7 +20,7 @@ fabricApi {
         createSourceSet = true
         modId = "kouhe3_effect_framework_gametest"
         enableGameTests = true
-        enableClientGameTests = false
+        enableClientGameTests = true
         eula = true
     }
 }
@@ -49,6 +49,7 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     gametestImplementation fabricApi.module("fabric-gametest-api-v1", project.fabric_api_version)
+    gametestImplementation fabricApi.module("fabric-client-gametest-api-v1", project.fabric_api_version)
     grassMod project(':grass-rules')
     conflictMod project(':conflict-rules')
     rawMixinMod project(':raw-mixin-fixture')
@@ -177,6 +178,9 @@ loom {
         gameTest {
             mods.from configurations.grassMod
             mods.from configurations.rawMixinMod
+        }
+        clientGameTest {
+            mods.from configurations.grassMod
         }
         conflictTest {
             server()

@@ -17,3 +17,9 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew build --console=plain
+      - name: Install headless client dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-vulkan-drivers
+      - name: Run client resource GameTest
+        run: ./gradlew runClientGameTest --console=plain

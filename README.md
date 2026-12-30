@@ -214,6 +214,8 @@ public final class ExampleItemDeclaration {}
 - `gradle test`：纯 JVM 单测。
 - `gradle runGameTest`：Fabric GameTest，覆盖 14 个槽（含实体、交互、容器、方块实体 tick、
   移除顺序、状态恢复/迁移/隔离）、声明内容注册与 raw 审计 fixture。
+- `gradle runClientGameTest`：真实客户端资源加载验证，覆盖 `MERGE` / `OVERWRITE` 生成的
+  blockstate、block/item model、item definition、block/item texture 与 lang。
 - `gradle verifyConflictPreLaunch`：期望启动前拒绝冲突 mod（`BRIDGE-E041`）。
 - `gradle verifyPersistenceRestart`：两个独立服务端进程共用世界目录验证状态跨重启保留。
 - `gradle build`：运行以上检查与打包。

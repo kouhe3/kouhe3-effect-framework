@@ -1,0 +1,6 @@
+{
+  "block.bridge_overwrite.overwrite_block": "Stale Block",
+  "item.bridge_overwrite.overwrite_block": "Stale Block Item",
+  "item.bridge_overwrite.overwrite_item": "Stale Item",
+  "stale.only": "Stale Only"
+}
