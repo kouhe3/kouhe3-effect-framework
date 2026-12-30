@@ -38,6 +38,19 @@ tasks.register('coreApiJar', Jar) {
     }
 }
 
+tasks.register('rawAudit', JavaExec) {
+    group = 'verification'
+    description = 'Audit external mod jars with RawMixinAuditor and RawContentAuditor'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.kouhe3.effectframework.tools.RawAuditCommand'
+    def jars = (project.findProperty('rawAuditJars') ?: '')
+            .toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+    args jars
+    if (project.hasProperty('rawAuditOutput')) {
+        args '--output', project.property('rawAuditOutput').toString()
+    }
+}
+
 configurations {
     grassMod
     conflictMod

@@ -117,6 +117,18 @@ class RawMixinAuditorTest {
     }
 
     @Test
+    void doesNotReportIntraModOverlapsAsCrossModConflicts() {
+        byte[] overwrite = mixinClass("test/raw/SameModOverwrite", TARGET, null, "randomTick", true);
+        byte[] inject = mixinClass("test/raw/SameModInject", TARGET, null, "randomTick", false);
+        List<Diagnostic> diagnostics = RawMixinAuditor.audit(List.of(
+                new RawMixinAuditor.MixinClassInput("sameMod", "test.raw.SameModOverwrite", overwrite),
+                new RawMixinAuditor.MixinClassInput("sameMod", "test.raw.SameModInject", inject)
+        ));
+        assertTrue(diagnostics.stream().noneMatch(d -> d.code().equals("BRIDGE-W021")),
+                () -> diagnostics.toString());
+    }
+
+    @Test
     void distinguishesOverloadDescriptorsInOverlapDetection() {
         byte[] overwrite = mixinClass("test/raw/OverwriteDescribed", TARGET, null, "randomTick", true);
         byte[] differentOverload = mixinClass("test/raw/InjectOtherOverload", TARGET, null, "randomTick()V", false);

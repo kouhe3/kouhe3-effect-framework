@@ -137,7 +137,8 @@ public final class RawMixinAuditor {
             for (int j = i + 1; j < occurrences.size(); j++) {
                 Occurrence a = occurrences.get(i);
                 Occurrence b = occurrences.get(j);
-                if (a.className.equals(b.className)
+                if (a.modId.equals(b.modId)
+                        || a.className.equals(b.className)
                         || !a.targetClass.equals(b.targetClass)
                         || !a.methodName.equals(b.methodName)
                         || !descriptorCompatible(a.descriptor, b.descriptor)) {
