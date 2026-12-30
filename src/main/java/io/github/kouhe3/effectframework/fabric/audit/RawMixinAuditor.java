@@ -1,5 +1,6 @@
 package io.github.kouhe3.effectframework.fabric.audit;
 
+import io.github.kouhe3.effectframework.meta.MiniJson;
 import io.github.kouhe3.effectframework.verify.Diagnostic;
 import io.github.kouhe3.effectframework.verify.Severity;
 import module java.base;

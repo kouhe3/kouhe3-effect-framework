@@ -48,4 +48,8 @@ public @interface Declares {
 
     /** Whether the item (or declared BlockItem) is fire resistant. */
     boolean fireResistant() default false;
+
+    /// How generated resources handle an existing file at the same path. The default preserves
+    /// existing standalone files and merges generated lang/tag entries into existing JSON.
+    ResourcePolicy resourcePolicy() default ResourcePolicy.MERGE;
 }

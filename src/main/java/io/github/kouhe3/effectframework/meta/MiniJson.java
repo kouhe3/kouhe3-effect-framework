@@ -1,14 +1,9 @@
-package io.github.kouhe3.effectframework.fabric.audit;
+package io.github.kouhe3.effectframework.meta;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import module java.base;
 
-/**
- * Small dependency-free JSON parser used to read mixin config files before Minecraft classes
- * are loaded. It supports the standard JSON value types.
- */
+/// Small dependency-free JSON parser and serializer used by pre-launch audits and content
+/// resource merging before Minecraft classes are loaded. It supports the standard JSON value types.
 public final class MiniJson {
     private MiniJson() {
     }
@@ -24,6 +19,88 @@ public final class MiniJson {
             throw new IllegalArgumentException("trailing characters at position " + parser.pos);
         }
         return value;
+    }
+
+    public static String write(Object value) {
+        StringBuilder out = new StringBuilder();
+        writeValue(out, value);
+        return out.toString();
+    }
+
+    private static void writeValue(StringBuilder out, Object value) {
+        if (value == null) {
+            out.append("null");
+        } else if (value instanceof String text) {
+            writeString(out, text);
+        } else if (value instanceof Boolean bool) {
+            out.append(bool);
+        } else if (value instanceof Number number) {
+            if (number instanceof Double d && !Double.isFinite(d)) {
+                throw new IllegalArgumentException("non-finite JSON number");
+            }
+            if (number instanceof Float f && !Float.isFinite(f)) {
+                throw new IllegalArgumentException("non-finite JSON number");
+            }
+            out.append(number);
+        } else if (value instanceof Map<?, ?> map) {
+            out.append('{');
+            boolean first = true;
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (!(entry.getKey() instanceof String key)) {
+                    throw new IllegalArgumentException("JSON object key must be a string");
+                }
+                if (!first) {
+                    out.append(',');
+                }
+                first = false;
+                writeString(out, key);
+                out.append(':');
+                writeValue(out, entry.getValue());
+            }
+            out.append('}');
+        } else if (value instanceof List<?> list) {
+            out.append('[');
+            boolean first = true;
+            for (Object item : list) {
+                if (!first) {
+                    out.append(',');
+                }
+                first = false;
+                writeValue(out, item);
+            }
+            out.append(']');
+        } else {
+            throw new IllegalArgumentException(
+                    "unsupported JSON value type: " + value.getClass().getName());
+        }
+    }
+
+    private static void writeString(StringBuilder out, String value) {
+        out.append('"');
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '"' -> out.append("\\\"");
+                case '\\' -> out.append("\\\\");
+                case '\b' -> out.append("\\b");
+                case '\f' -> out.append("\\f");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        out.append("\\u");
+                        out.append(Character.forDigit((c >> 12) & 0xF, 16));
+                        out.append(Character.forDigit((c >> 8) & 0xF, 16));
+                        out.append(Character.forDigit((c >> 4) & 0xF, 16));
+                        out.append(Character.forDigit(c & 0xF, 16));
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+        }
+        out.append('"');
     }
 
     private static final class Parser {

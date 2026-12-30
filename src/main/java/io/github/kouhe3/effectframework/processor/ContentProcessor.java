@@ -3,8 +3,6 @@ package io.github.kouhe3.effectframework.processor;
 import io.github.kouhe3.effectframework.api.ContentType;
 import io.github.kouhe3.effectframework.api.Declares;
 import io.github.kouhe3.effectframework.meta.ContentDescriptor;
-import io.github.kouhe3.effectframework.meta.ContentPaths;
-import io.github.kouhe3.effectframework.meta.FlatJson;
 import module java.base;
 import java.util.regex.Pattern;
 import javax.annotation.processing.AbstractProcessor;
@@ -30,6 +28,11 @@ public final class ContentProcessor extends AbstractProcessor {
     }
 
     @Override
+    public Set<String> getSupportedOptions() {
+        return Set.of(ContentResourceWriter.RESOURCE_ROOTS_OPTION);
+    }
+
+    @Override
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
         if (roundEnv.processingOver()) {
             return false;
@@ -44,7 +47,7 @@ public final class ContentProcessor extends AbstractProcessor {
         }
 
         boolean valid = true;
-        List<ContentDescriptor> descriptors = new ArrayList<>();
+        List<ContentResourceWriter.Declaration> declarations = new ArrayList<>();
         Set<String> keys = new HashSet<>();
         for (Element element : elements) {
             if (element.getKind() != ElementKind.CLASS) {
@@ -143,35 +146,50 @@ public final class ContentProcessor extends AbstractProcessor {
                 continue;
             }
             String binaryName = processingEnv.getElementUtils().getBinaryName(type).toString();
-            descriptors.add(new ContentDescriptor(
-                    contentType,
-                    id,
-                    binaryName,
-                    declares.lightLevel(),
-                    declares.destroyTime(),
-                    declares.explosionResistance(),
-                    declares.requiresCorrectToolForDrops(),
-                    declares.registerBlockItem(),
-                    blockTags,
-                    itemTags,
-                    recipe,
-                    ingredients,
-                    declares.autoLootTable(),
-                    declares.maxStackSize(),
-                    declares.fireResistant()
+            declarations.add(new ContentResourceWriter.Declaration(
+                    new ContentDescriptor(
+                            contentType,
+                            id,
+                            binaryName,
+                            declares.lightLevel(),
+                            declares.destroyTime(),
+                            declares.explosionResistance(),
+                            declares.requiresCorrectToolForDrops(),
+                            declares.registerBlockItem(),
+                            blockTags,
+                            itemTags,
+                            recipe,
+                            ingredients,
+                            declares.autoLootTable(),
+                            declares.maxStackSize(),
+                            declares.fireResistant()
+                    ),
+                    declares.resourcePolicy(),
+                    type
             ));
         }
         if (!valid) {
             return false;
         }
-        descriptors.sort(Comparator.comparing((ContentDescriptor d) -> d.type().name())
-                .thenComparing(ContentDescriptor::id));
+        declarations.sort(Comparator.comparing(
+                        (ContentResourceWriter.Declaration d) -> d.descriptor().type().name())
+                .thenComparing(d -> d.descriptor().id()));
+        List<ContentDescriptor> descriptors = declarations.stream()
+                .map(ContentResourceWriter.Declaration::descriptor)
+                .toList();
         Element[] originating = elements.toArray(new Element[0]);
         try {
+            List<ContentResourceWriter.Issue> issues = ContentResourceWriter.write(
+                    processingEnv.getFiler(), processingEnv.getOptions(), declarations, originating);
+            if (!issues.isEmpty()) {
+                for (ContentResourceWriter.Issue issue : issues) {
+                    error(issue.element(), issue.code(), issue.message());
+                }
+                return false;
+            }
             writeText(METADATA_PATH, renderMetadata(descriptors), originating);
-            writeGeneratedResources(descriptors, originating);
             return true;
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) {
             error(null, "BRIDGE-E082", "failed to write declared content resources: " + e);
             return false;
         }
@@ -213,162 +231,6 @@ public final class ContentProcessor extends AbstractProcessor {
             out.append(descriptor.toJsonLine()).append('\n');
         }
         return out.toString();
-    }
-
-    private void writeGeneratedResources(List<ContentDescriptor> descriptors, Element[] originating) throws IOException {
-        Map<String, SortedSet<String>> tags = new TreeMap<>();
-        Map<String, Map<String, String>> lang = new TreeMap<>();
-        for (ContentDescriptor descriptor : descriptors) {
-            ContentPaths.SplitId split = ContentPaths.split(descriptor.id());
-            Map<String, String> langEntries = lang.computeIfAbsent(split.namespace(), _ -> new TreeMap<>());
-            if (descriptor.type() == ContentType.BLOCK) {
-                langEntries.put(ContentPaths.translationKey(ContentType.BLOCK, descriptor.id()),
-                        displayName(split.path()));
-                writeText(ContentPaths.blockstatePath(descriptor.id()), blockstateJson(descriptor.id()), originating);
-                writeText(ContentPaths.blockModelPath(descriptor.id()), blockModelJson(descriptor.id()), originating);
-                int color = Math.floorMod(descriptor.id().hashCode(), 0xFFFFFF);
-                writeBytes(ContentPaths.blockTexturePath(descriptor.id()),
-                        PngResources.placeholderPng((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF),
-                        originating);
-                if (descriptor.registerBlockItem()) {
-                    langEntries.put(ContentPaths.translationKey(ContentType.ITEM, descriptor.id()),
-                            displayName(split.path()));
-                    writeText(ContentPaths.itemDefinitionPath(descriptor.id()),
-                            itemDefinitionJson(descriptor.id(), "block/" + split.path()), originating);
-                }
-                if (descriptor.autoLootTable()) {
-                    writeText(ContentPaths.blockLootTablePath(descriptor.id()),
-                            lootTableJson(descriptor.id()), originating);
-                }
-                for (String tag : descriptor.blockTags()) {
-                    tags.computeIfAbsent(ContentPaths.tagPath(ContentType.BLOCK, tag), _ -> new TreeSet<>())
-                            .add(descriptor.id());
-                }
-                for (String tag : descriptor.itemTags()) {
-                    tags.computeIfAbsent(ContentPaths.tagPath(ContentType.ITEM, tag), _ -> new TreeSet<>())
-                            .add(descriptor.id());
-                }
-            } else {
-                langEntries.put(ContentPaths.translationKey(ContentType.ITEM, descriptor.id()),
-                        displayName(split.path()));
-                writeText(ContentPaths.itemDefinitionPath(descriptor.id()),
-                        itemDefinitionJson(descriptor.id(), "item/" + split.path()), originating);
-                writeText(ContentPaths.itemModelPath(descriptor.id()), itemModelJson(descriptor.id()), originating);
-                int color = Math.floorMod(descriptor.id().hashCode(), 0xFFFFFF);
-                writeBytes(ContentPaths.itemTexturePath(descriptor.id()),
-                        PngResources.placeholderPng((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF),
-                        originating);
-                for (String tag : descriptor.itemTags()) {
-                    tags.computeIfAbsent(ContentPaths.tagPath(ContentType.ITEM, tag), _ -> new TreeSet<>())
-                            .add(descriptor.id());
-                }
-            }
-            if (!descriptor.recipe().isEmpty()) {
-                writeText(ContentPaths.recipePath(descriptor.recipe()), recipeJson(descriptor), originating);
-            }
-        }
-        for (Map.Entry<String, SortedSet<String>> entry : tags.entrySet()) {
-            StringBuilder json = new StringBuilder("{\"values\":[");
-            boolean first = true;
-            for (String value : entry.getValue()) {
-                if (!first) {
-                    json.append(',');
-                }
-                first = false;
-                json.append('"').append(value).append('"');
-            }
-            json.append("]}\n");
-            writeText(entry.getKey(), json.toString(), originating);
-        }
-        for (Map.Entry<String, Map<String, String>> entry : lang.entrySet()) {
-            writeText(ContentPaths.langPath(entry.getKey()),
-                    FlatJson.toJsonObject(new LinkedHashMap<>(entry.getValue())) + "\n", originating);
-        }
-    }
-
-    private static String displayName(String path) {
-        String[] parts = path.replace('/', '_').split("_");
-        StringBuilder builder = new StringBuilder();
-        for (String part : parts) {
-            if (part.isEmpty()) {
-                continue;
-            }
-            if (!builder.isEmpty()) {
-                builder.append(' ');
-            }
-            builder.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
-        }
-        return builder.toString();
-    }
-
-    private static String blockstateJson(String id) {
-        ContentPaths.SplitId split = ContentPaths.split(id);
-        return "{\n  \"variants\": {\n    \"\": {\n      \"model\": \"" + split.namespace()
-                + ":block/" + split.path() + "\"\n    }\n  }\n}\n";
-    }
-
-    private static String blockModelJson(String id) {
-        ContentPaths.SplitId split = ContentPaths.split(id);
-        return "{\n  \"parent\": \"minecraft:block/cube_all\",\n  \"textures\": {\n    \"all\": \""
-                + split.namespace() + ":block/" + split.path() + "\"\n  }\n}\n";
-    }
-
-    private static String itemModelJson(String id) {
-        ContentPaths.SplitId split = ContentPaths.split(id);
-        return "{\n  \"parent\": \"minecraft:item/generated\",\n  \"textures\": {\n    \"layer0\": \""
-                + split.namespace() + ":item/" + split.path() + "\"\n  }\n}\n";
-    }
-
-    private static String itemDefinitionJson(String id, String modelPath) {
-        ContentPaths.SplitId split = ContentPaths.split(id);
-        return "{\n  \"model\": {\n    \"type\": \"minecraft:model\",\n    \"model\": \""
-                + split.namespace() + ":" + modelPath + "\"\n  }\n}\n";
-    }
-
-    private static String lootTableJson(String id) {
-        ContentPaths.SplitId split = ContentPaths.split(id);
-        return """
-                {
-                  "type": "minecraft:block",
-                  "pools": [
-                    {
-                      "condition": {
-                        "type": "minecraft:survives_explosion"
-                      },
-                      "entries": [
-                        {
-                          "type": "minecraft:item",
-                          "name": "%s"
-                        }
-                      ],
-                      "rolls": 1
-                    }
-                  ],
-                  "random_sequence": "%s:blocks/%s"
-                }
-                """.formatted(id, split.namespace(), split.path());
-    }
-
-    private static String recipeJson(ContentDescriptor descriptor) {
-        StringBuilder ingredients = new StringBuilder();
-        boolean first = true;
-        for (String ingredient : descriptor.recipeIngredients()) {
-            if (!first) {
-                ingredients.append(", ");
-            }
-            first = false;
-            ingredients.append('"').append(ingredient).append('"');
-        }
-        return """
-                {
-                  "type": "minecraft:crafting_shapeless",
-                  "category": "misc",
-                  "ingredients": [%s],
-                  "result": {
-                    "id": "%s"
-                  }
-                }
-                """.formatted(ingredients, descriptor.id());
     }
 
     private void writeText(String path, String content, Element[] originating) throws IOException {

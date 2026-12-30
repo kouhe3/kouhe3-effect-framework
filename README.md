@@ -111,8 +111,32 @@ public final class ExampleItemDeclaration {}
   - 标签：`data/<tagNs>/tags/<block|item>/<path>.json`（按标签合并 values）；
   - 配方：`data/<recipeNs>/recipe/<path>.json`（shapeless，支持 `#tag` 原料）；
   - 方块战利品：`autoLootTable=true` 时 `data/<ns>/loot_table/blocks/<path>.json`。
+- 资源冲突策略由 `@Declares(resourcePolicy = ResourcePolicy.MERGE|OVERWRITE)` 控制：
+  - `MERGE`（默认）：lang 按 key 合并（已有 key/值优先，缺失生成项补齐）；tag 保留原有字段与
+    `values` 条目，仅在缺失时追加生成的 id；其余独立文件（blockstate、模型、item definition、
+    配方、战利品表、贴图）若已存在则保留，不覆盖。
+  - `OVERWRITE`：生成内容整体替换同名已有文件。
+  - 同一共享资源（同命名空间 `lang/en_us.json` 或同一 tag 路径）的所有声明必须使用相同策略，
+    否则报 `E087`；已有 lang/tag JSON 无法解析或结构不兼容（如 tag 的 `values` 非数组）报
+    `E086`，此时不写入元数据或任何资源。
+  - 已有资源按 `-Aeffectframework.resourceRoots=<目录...>`（`File.pathSeparator` 分隔）→
+    `CLASS_OUTPUT` → `CLASS_PATH` 顺序查找。Gradle 编译时自己的 `src/main/resources` 不在
+    `compileJava` classpath 上，需要显式传入资源目录：
+    ```groovy
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs += ["-Aeffectframework.resourceRoots=${sourceSets.main.resources.srcDirs.join(File.pathSeparator)}"]
+        inputs.files(sourceSets.main.resources).withPropertyName('contentResources')
+    }
+    jar {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+    ```
+    `inputs.files` 让资源变化触发重新编译；`duplicatesStrategy = EXCLUDE` 避免 `build/classes`
+    中的合并产物与 `build/resources` 中的原文件在 jar 内重复，classes 输出排在前面，合并后的
+    lang/tag 会覆盖原条目。
 - 属性范围/组合错误报 `E083/E084`；pre-launch 校验非法 id（`E066`）、重名声明（`E065`）、
-  生成的 BlockItem 与显式 ITEM 撞 id（`E069`）、缺失生成资源（`E085`）以及声明内容与 raw mod
+  生成的 BlockItem 与显式 ITEM 撞 id（`E069`）、资源合并失败（`E086`）、共享资源策略冲突
+  （`E087`）、缺失生成资源（`E085`）以及声明内容与 raw mod
   资源路径推断出的内容 id 冲突（`E067`，见 `RawContentScanner`）。
 - `EffectFrameworkMod` 初始化时 `ContentRegistrar` 注册到 `BuiltInRegistries.BLOCK` / `ITEM`
   （含 `BlockItem`、方块属性、物品 `maxStackSize`/`fireResistant` 属性）；运行时重复注册报 `E068`。
@@ -177,7 +201,8 @@ public final class ExampleItemDeclaration {}
 - 内容：`E065`（重复声明），`E066`（非法 id），`E067`（与 raw 内容 id 冲突），
   `E068`（运行时重复注册），`E069`（BlockItem 与显式 ITEM 冲突），
   `E083/E084`（属性/资源声明非法），`E085`（缺少生成的资源），
-  `E080/E081/E082`（注解处理器阶段错误）。
+  `E080/E081/E082`（注解处理器阶段错误），`E086`（已有资源无法合并/生成冲突），
+  `E087`（共享资源策略冲突）。
 - 运行时/状态：`E052/E053`（方块 id 解析），`E054`（槽不支持该效果），
   `E055`（物品 id 解析），`E056`（实体类型解析），`E070`（状态解码失败），
   `E071`（状态编码失败），`E072`（状态 key/value 超限）。

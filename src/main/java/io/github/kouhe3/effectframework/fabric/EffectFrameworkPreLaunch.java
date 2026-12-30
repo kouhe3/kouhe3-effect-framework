@@ -1,7 +1,7 @@
 package io.github.kouhe3.effectframework.fabric;
 
 import io.github.kouhe3.effectframework.EffectFrameworkMod;
-import io.github.kouhe3.effectframework.fabric.audit.MiniJson;
+import io.github.kouhe3.effectframework.meta.MiniJson;
 import io.github.kouhe3.effectframework.fabric.audit.RawContentAuditor;
 import io.github.kouhe3.effectframework.fabric.audit.RawMixinAuditor;
 import io.github.kouhe3.effectframework.meta.ContentDescriptor;

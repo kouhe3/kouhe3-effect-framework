@@ -11,7 +11,13 @@ java {
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
+    options.compilerArgs += ["-Aeffectframework.resourceRoots=${sourceSets.main.resources.srcDirs.join(File.pathSeparator)}"]
+    inputs.files(sourceSets.main.resources).withPropertyName('contentResources')
     dependsOn rootProject.tasks.named('coreApiJar')
+}
+
+jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 dependencies {

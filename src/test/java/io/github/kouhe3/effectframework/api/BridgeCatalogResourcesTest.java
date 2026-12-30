@@ -1,8 +1,8 @@
 package io.github.kouhe3.effectframework.api;
 
-import io.github.kouhe3.effectframework.fabric.audit.MiniJson;
 import io.github.kouhe3.effectframework.meta.ProviderDescriptor;
 import io.github.kouhe3.effectframework.meta.ContentDescriptor;
+import io.github.kouhe3.effectframework.meta.MiniJson;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
