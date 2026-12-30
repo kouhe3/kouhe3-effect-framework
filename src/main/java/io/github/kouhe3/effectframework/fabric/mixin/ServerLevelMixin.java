@@ -24,6 +24,11 @@ public abstract class ServerLevelMixin {
     @Inject(method = "unload(Lnet/minecraft/world/level/chunk/LevelChunk;)V", at = @At("HEAD"))
     private void effectframework$onChunkUnload(LevelChunk chunk, CallbackInfo ci) {
         ServerLevel self = (ServerLevel) (Object) this;
+        // During shutdown levels close after worlds are saved; clearing state here would
+        // wipe persisted values from the final SavedData write.
+        if (!self.getServer().isRunning()) {
+            return;
+        }
         FabricStateStore.forServer(self.getServer()).clearChunk(
                 self.dimension().identifier().toString(),
                 chunk.getPos().x(),
