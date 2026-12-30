@@ -16,4 +16,4 @@ jobs:
       - name: Build and verify
         run: |
           chmod +x gradlew
-          ./gradlew build --console=plain --no-configuration-cache
+          ./gradlew build --console=plain

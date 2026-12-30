@@ -79,29 +79,40 @@ tasks.test {
     useJUnitPlatform()
 }
 
+def conflictLog = layout.buildDirectory.file('reports/conflict-pre-launch.log').get().asFile
+def persistenceReportDir = layout.buildDirectory.dir('reports').get().asFile
+
+tasks.configureEach { task ->
+    if (task.name == 'runConflictTest') {
+        task.dependsOn 'classes', ':conflict-rules:jar'
+        task.ignoreExitValue = true
+        task.doFirst {
+            conflictLog.parentFile.mkdirs()
+            conflictLog.delete()
+            standardOutput = new FileOutputStream(conflictLog)
+        }
+        task.doLast {
+            def output = standardOutput
+            if (output instanceof FileOutputStream) {
+                output.close()
+            }
+            def text = conflictLog.exists() ? conflictLog.getText('UTF-8') : ''
+            def exitValue = executionResult.get().exitValue
+            if (exitValue == 0) {
+                throw new GradleException('runConflictTest unexpectedly succeeded')
+            }
+            if (!text.contains('BRIDGE-E041') || !text.contains('WILL PANIC')) {
+                throw new GradleException('runConflictTest failed for an unexpected reason:\n' + text)
+            }
+            logger.lifecycle('Conflict pre-launch rejected as expected (BRIDGE-E041 / WILL PANIC).')
+        }
+    }
+}
+
 tasks.register('verifyConflictPreLaunch') {
     group = 'verification'
     description = 'Runs runConflictTest and asserts that pre-launch rejects the conflicting mod.'
-    dependsOn 'classes', ':conflict-rules:jar'
-    notCompatibleWithConfigurationCache('Runs nested Gradle to verify the expected failure')
-    doLast {
-        def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
-        def output = providers.exec {
-            workingDir = projectDir
-            commandLine(isWindows
-                    ? ['cmd', '/c', 'gradlew.bat', 'runConflictTest', '--console=plain', '--no-configuration-cache']
-                    : ['./gradlew', 'runConflictTest', '--console=plain', '--no-configuration-cache'])
-            ignoreExitValue = true
-        }
-        def text = output.standardOutput.asText.get()
-        if (output.result.get().exitValue == 0) {
-            throw new GradleException('runConflictTest unexpectedly succeeded')
-        }
-        if (!text.contains('BRIDGE-E041') || !text.contains('WILL PANIC')) {
-            throw new GradleException('runConflictTest failed for an unexpected reason:\n' + text)
-        }
-        logger.lifecycle('Conflict pre-launch rejected as expected (BRIDGE-E041 / WILL PANIC).')
-    }
+    dependsOn 'runConflictTest'
 }
 
 tasks.named('check') {
@@ -119,43 +130,40 @@ tasks.register('preparePersistenceTest') {
 
 tasks.configureEach { task ->
     if (task.name == 'runPersistWrite' || task.name == 'runPersistRead') {
+        def isWrite = task.name == 'runPersistWrite'
+        def marker = isWrite ? 'PERSISTENCE_WRITE_OK' : 'PERSISTENCE_READ_OK'
+        def label = isWrite ? 'persistence write server' : 'persistence read server'
+        def logFile = new File(persistenceReportDir, isWrite ? 'persist-write.log' : 'persist-read.log')
+        task.dependsOn 'classes', ':persistence-fixture:jar'
         task.dependsOn 'preparePersistenceTest'
+        if (!isWrite) {
+            task.mustRunAfter 'runPersistWrite'
+        }
+        task.ignoreExitValue = true
+        task.doFirst {
+            logFile.parentFile.mkdirs()
+            logFile.delete()
+            standardOutput = new FileOutputStream(logFile)
+        }
+        task.doLast {
+            def output = standardOutput
+            if (output instanceof FileOutputStream) {
+                output.close()
+            }
+            def text = logFile.exists() ? logFile.getText('UTF-8') : ''
+            def exitValue = executionResult.get().exitValue
+            if (exitValue != 0 || !text.contains(marker)) {
+                throw new GradleException(label + ' failed (exit ' + exitValue + '):\n' + text)
+            }
+            logger.lifecycle((isWrite ? 'Persistence write server completed.' : 'Persistence read server completed.'))
+        }
     }
 }
 
 tasks.register('verifyPersistenceRestart') {
     group = 'verification'
     description = 'Runs two server processes against one world and verifies state survives restart.'
-    dependsOn 'classes', ':persistence-fixture:jar'
-    notCompatibleWithConfigurationCache('Runs nested Gradle server processes for restart verification')
-    doLast {
-        def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
-        def baseCommand = isWindows
-                ? ['cmd', '/c', 'gradlew.bat']
-                : ['./gradlew']
-        def runPhase = { String phase ->
-            providers.exec {
-                workingDir = projectDir
-                commandLine(baseCommand + [
-                        "runPersist${phase.capitalize()}",
-                        '--console=plain',
-                        '--no-configuration-cache'
-                ])
-                ignoreExitValue = true
-            }
-        }
-        def writeOutput = runPhase('write')
-        def writeText = writeOutput.standardOutput.asText.get()
-        if (writeOutput.result.get().exitValue != 0 || !writeText.contains('PERSISTENCE_WRITE_OK')) {
-            throw new GradleException('persistence write server failed:\n' + writeText)
-        }
-        def readOutput = runPhase('read')
-        def readText = readOutput.standardOutput.asText.get()
-        if (readOutput.result.get().exitValue != 0 || !readText.contains('PERSISTENCE_READ_OK')) {
-            throw new GradleException('persistence read server failed:\n' + readText)
-        }
-        logger.lifecycle('Persistence survived separate write/read server processes.')
-    }
+    dependsOn 'runPersistWrite', 'runPersistRead'
 }
 
 java {
