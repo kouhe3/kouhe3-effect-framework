@@ -1,0 +1,83 @@
+package io.github.kouhe3.effectframework.runtime;
+
+import io.github.kouhe3.effectframework.api.BlockTargets;
+import io.github.kouhe3.effectframework.api.SlotMode;
+import io.github.kouhe3.effectframework.api.Slots;
+import io.github.kouhe3.effectframework.fixtures.AllowedRule;
+import io.github.kouhe3.effectframework.meta.ProviderDescriptor;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BridgeRuntimeTest {
+    @AfterEach
+    void cleanup() {
+        BridgeRuntime.clearForTests();
+    }
+
+    @Test
+    void instantiatesAndReturnsRegisteredRules() {
+        ProviderDescriptor descriptor = new ProviderDescriptor(
+                Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.FOLD, AllowedRule.class.getName());
+        BridgeRuntime.setDescriptors(List.of(descriptor));
+        List<BridgeRuntime.RegisteredRule> rules =
+                BridgeRuntime.rulesForBlockRandomTick(BlockTargets.GRASS_BLOCK);
+        assertEquals(1, rules.size());
+        assertEquals(AllowedRule.class.getName(), rules.getFirst().providerId());
+        assertTrue(rules.getFirst().rule() instanceof AllowedRule);
+        assertTrue(BridgeRuntime.rulesForBlockRandomTick("minecraft:dirt").isEmpty());
+    }
+
+    @Test
+    void rejectsDuplicateExclusiveAtRuntimeToo() {
+        String name = AllowedRule.class.getName();
+        BridgeRuntime.setDescriptors(List.of(
+                new ProviderDescriptor(Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.EXCLUSIVE, name),
+                new ProviderDescriptor(Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.EXCLUSIVE, name)
+        ));
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> BridgeRuntime.rulesForBlockRandomTick(BlockTargets.GRASS_BLOCK));
+        assertTrue(error.getMessage().contains("BRIDGE-E040"));
+    }
+
+    @Test
+    void chainProvidersAreOrderedByDeclaredOrder() {
+        String name = AllowedRule.class.getName();
+        BridgeRuntime.setDescriptors(List.of(
+                new ProviderDescriptor(Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.CHAIN, name,
+                        List.of(), List.of(), List.of(), 20),
+                new ProviderDescriptor(Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.CHAIN, name,
+                        List.of(), List.of(), List.of(), 10)
+        ));
+        List<BridgeRuntime.RegisteredRule> rules =
+                BridgeRuntime.rulesForBlockRandomTick(BlockTargets.GRASS_BLOCK);
+        assertEquals(2, rules.size());
+        assertEquals(10, rules.get(0).descriptor().order());
+        assertEquals(20, rules.get(1).descriptor().order());
+    }
+
+    @Test
+    void rejectsMissingOrDuplicateChainOrderAtRuntime() {
+        String name = AllowedRule.class.getName();
+        BridgeRuntime.setDescriptors(List.of(
+                new ProviderDescriptor(Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.CHAIN, name)
+        ));
+        IllegalStateException missing = assertThrows(IllegalStateException.class,
+                () -> BridgeRuntime.rulesForBlockRandomTick(BlockTargets.GRASS_BLOCK));
+        assertTrue(missing.getMessage().contains("BRIDGE-E043"));
+
+        BridgeRuntime.setDescriptors(List.of(
+                new ProviderDescriptor(Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.CHAIN, name,
+                        List.of(), List.of(), List.of(), 1),
+                new ProviderDescriptor(Slots.BLOCK_RANDOM_TICK, BlockTargets.GRASS_BLOCK, SlotMode.CHAIN, name,
+                        List.of(), List.of(), List.of(), 1)
+        ));
+        IllegalStateException duplicate = assertThrows(IllegalStateException.class,
+                () -> BridgeRuntime.rulesForBlockRandomTick(BlockTargets.GRASS_BLOCK));
+        assertTrue(duplicate.getMessage().contains("BRIDGE-E044"));
+    }
+}

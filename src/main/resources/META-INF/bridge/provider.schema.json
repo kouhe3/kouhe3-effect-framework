@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bridge provider metadata line (providers.jsonl)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["slot", "target", "mode", "class"],
+  "properties": {
+    "slot": {"type": "string", "description": "Slot id from slots.json"},
+    "target": {"type": "string", "description": "Namespaced target id, for example minecraft:grass_block"},
+    "mode": {"type": "string", "enum": ["FOLD", "EXCLUSIVE", "CHAIN"]},
+    "class": {"type": "string", "description": "Binary class name implementing the slot interface"},
+    "needs": {"type": "string", "description": "Comma-separated contract keys required from providers in the same slot+target group"},
+    "provides": {"type": "string", "description": "Comma-separated contract keys guaranteed by this provider"},
+    "forbids": {"type": "string", "description": "Comma-separated contract keys that cannot coexist with this provider"},
+    "order": {"type": "integer", "description": "Explicit order for CHAIN providers; smaller runs first"},
+    "scope": {"type": "string", "description": "Default contract scope for unqualified keys, default global"},
+    "version": {"type": "integer", "minimum": 1, "description": "Default contract version for unqualified keys, default 1"}
+  }
+}

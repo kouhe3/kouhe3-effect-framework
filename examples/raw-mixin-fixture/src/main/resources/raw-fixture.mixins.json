@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "io.github.kouhe3.effectframework.rawfixture",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "RawGrassMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

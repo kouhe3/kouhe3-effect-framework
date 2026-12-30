@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "kouhe3_effect_framework_raw_fixture",
+  "version": "1.0.0",
+  "name": "kouhe3 Effect Framework Raw Mixin Fixture",
+  "description": "Test fixture: raw mixin touching a bridge-managed method.",
+  "license": "MIT",
+  "environment": "*",
+  "mixins": [
+    "raw-fixture.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25"
+  }
+}

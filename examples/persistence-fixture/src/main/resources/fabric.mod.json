@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "kouhe3_effect_framework_persistence_fixture",
+  "version": "1.0.0",
+  "name": "kouhe3 Effect Framework Persistence Fixture",
+  "description": "Test fixture: writes or reads bridge state during server startup for cross-process persistence testing.",
+  "license": "MIT",
+  "environment": "*",
+  "mixins": [
+    "persistence-fixture.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "kouhe3_effect_framework": "*"
+  }
+}

@@ -1,0 +1,21 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'kouhe3-effect-framework'
+
+include 'grass-rules'
+project(':grass-rules').projectDir = file('examples/grass-rules')
+include 'conflict-rules'
+project(':conflict-rules').projectDir = file('examples/conflict-rules')
+include 'raw-mixin-fixture'
+project(':raw-mixin-fixture').projectDir = file('examples/raw-mixin-fixture')
+include 'persistence-fixture'
+project(':persistence-fixture').projectDir = file('examples/persistence-fixture')

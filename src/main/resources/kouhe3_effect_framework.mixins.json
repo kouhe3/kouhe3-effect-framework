@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "io.github.kouhe3.effectframework.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "SpreadingSnowyBlockMixin",
+    "BlockBehaviourMixin",
+    "BlockMixin",
+    "LevelMixin",
+    "EntityMixin",
+    "LivingEntityMixin",
+    "ServerLevelMixin",
+    "BaseContainerBlockEntityMixin",
+    "InventoryMixin",
+    "BoundTickingBlockEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

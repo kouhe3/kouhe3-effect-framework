@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "slots": [
+    {
+      "id": "kouhe3_effect_framework:world/block_random_tick",
+      "interface": "io.github.kouhe3.effectframework.api.BlockRandomTickRule",
+      "targets": ["minecraft:grass_block"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/block_scheduled_tick",
+      "interface": "io.github.kouhe3.effectframework.api.BlockScheduledTickRule",
+      "targets": ["minecraft:grass_block"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/block_neighbor_changed",
+      "interface": "io.github.kouhe3.effectframework.api.BlockNeighborChangedRule",
+      "targets": ["minecraft:grass_block"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/block_placed",
+      "interface": "io.github.kouhe3.effectframework.api.BlockPlacedRule",
+      "targets": ["minecraft:grass_block"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/block_removed",
+      "interface": "io.github.kouhe3.effectframework.api.BlockRemovedRule",
+      "targets": ["minecraft:grass_block"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/block_use",
+      "interface": "io.github.kouhe3.effectframework.api.BlockUseRule",
+      "targets": ["minecraft:grass_block"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/block_use_item",
+      "interface": "io.github.kouhe3.effectframework.api.BlockUseItemRule",
+      "targets": ["minecraft:grass_block"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/block_break",
+      "interface": "io.github.kouhe3.effectframework.api.BlockBreakRule",
+      "targets": ["minecraft:grass_block"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/container_changed",
+      "interface": "io.github.kouhe3.effectframework.api.ContainerChangedRule",
+      "targets": ["minecraft:chest", "minecraft:player_inventory"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/block_entity_tick",
+      "interface": "io.github.kouhe3.effectframework.api.BlockEntityTickRule",
+      "targets": ["minecraft:furnace", "minecraft:chest"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity"],
+      "stateScopes": {"FOLD": "provider", "EXCLUSIVE": "provider", "CHAIN": "shared"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/entity_tick",
+      "interface": "io.github.kouhe3.effectframework.api.EntityTickRule",
+      "targets": ["minecraft:pig"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity", "DamageEntity", "RemoveEntity"],
+      "stateScopes": {"FOLD": "provider:entity-uuid", "EXCLUSIVE": "provider:entity-uuid", "CHAIN": "shared:entity-uuid"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/entity_damaged",
+      "interface": "io.github.kouhe3.effectframework.api.EntityDamagedRule",
+      "targets": ["minecraft:pig"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity", "DamageEntity", "RemoveEntity"],
+      "stateScopes": {"FOLD": "provider:entity-uuid", "EXCLUSIVE": "provider:entity-uuid", "CHAIN": "shared:entity-uuid"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/entity_death",
+      "interface": "io.github.kouhe3.effectframework.api.EntityDeathRule",
+      "targets": ["minecraft:pig"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity", "DamageEntity", "RemoveEntity"],
+      "stateScopes": {"FOLD": "provider:entity-uuid", "EXCLUSIVE": "provider:entity-uuid", "CHAIN": "shared:entity-uuid"}
+    },
+    {
+      "id": "kouhe3_effect_framework:world/entity_spawn",
+      "interface": "io.github.kouhe3.effectframework.api.EntitySpawnRule",
+      "targets": ["minecraft:pig"],
+      "modes": ["FOLD", "EXCLUSIVE", "CHAIN"],
+      "effects": ["SetBlock", "ScheduleTick", "ClearState", "DropItem", "SpawnEntity", "DamageEntity", "RemoveEntity"],
+      "stateScopes": {"FOLD": "provider:entity-uuid", "EXCLUSIVE": "provider:entity-uuid", "CHAIN": "shared:entity-uuid"}
+    }
+  ]
+}

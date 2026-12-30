@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "io.github.kouhe3.effectframework.persistencefixture",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "PersistenceServerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

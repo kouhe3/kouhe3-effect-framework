@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "kouhe3_effect_framework_gametest",
+  "version": "1.0.0",
+  "name": "kouhe3 Effect Framework GameTest",
+  "description": "Integration tests for kouhe3 effect framework",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.kouhe3.effectframework.gametest.GrassRandomTickGameTests"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-gametest-api-v1": "*",
+    "kouhe3_effect_framework": "*"
+  }
+}

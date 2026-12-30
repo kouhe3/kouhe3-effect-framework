@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "kouhe3_effect_framework_grass_example",
+  "version": "1.0.0",
+  "name": "kouhe3 Effect Framework Grass Example",
+  "description": "Standalone example provider mod using only framework-core.",
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "kouhe3_effect_framework": "*"
+  }
+}

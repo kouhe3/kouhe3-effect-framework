@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "kouhe3_effect_framework",
+  "version": "${version}",
+  "name": "kouhe3的效应框架",
+  "description": "Typed behavior slots and pre-launch verification framework for Fabric mods. 面向 Fabric mod 的类型化行为槽与加载期验证框架。",
+  "authors": [
+    "kouhe3"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "preLaunch": [
+      "io.github.kouhe3.effectframework.fabric.EffectFrameworkPreLaunch"
+    ],
+    "main": [
+      "io.github.kouhe3.effectframework.EffectFrameworkMod"
+    ]
+  },
+  "mixins": [
+    "kouhe3_effect_framework.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25"
+  }
+}

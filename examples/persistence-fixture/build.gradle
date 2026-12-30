@@ -1,0 +1,20 @@
+plugins {
+    id 'java-library'
+}
+
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    dependsOn rootProject.tasks.named('classes')
+}
+
+dependencies {
+    compileOnly files(rootProject.sourceSets.main.compileClasspath)
+    compileOnly files(rootProject.sourceSets.main.output)
+}

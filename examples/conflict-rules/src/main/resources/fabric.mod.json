@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "kouhe3_effect_framework_conflict_example",
+  "version": "1.0.0",
+  "name": "kouhe3 Effect Framework Conflict Example",
+  "description": "Negative pre-launch test mod: EXCLUSIVE and FOLD providers on the same target.",
+  "license": "MIT",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "kouhe3_effect_framework": "*"
+  }
+}

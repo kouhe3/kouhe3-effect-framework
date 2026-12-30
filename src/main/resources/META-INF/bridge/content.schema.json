@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bridge declared content metadata line (content.jsonl)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "id", "class"],
+  "properties": {
+    "type": {"type": "string", "enum": ["BLOCK", "ITEM"]},
+    "id": {"type": "string", "description": "Namespaced content identifier, for example example:test_block"},
+    "class": {"type": "string", "description": "Binary class name carrying @Declares"},
+    "lightLevel": {"type": "integer", "minimum": 0, "maximum": 15, "description": "Block light emission (default 0)"},
+    "destroyTime": {"type": "number", "minimum": 0, "description": "Block destroy time in seconds (default 1.0)"},
+    "explosionResistance": {"type": "number", "minimum": 0, "description": "Block explosion resistance (default 0.0)"},
+    "requiresCorrectToolForDrops": {"type": "boolean", "description": "Whether a correct tool is required for block drops"},
+    "registerBlockItem": {"type": "boolean", "description": "Registers a BlockItem with the same id for a declared BLOCK"},
+    "blockTags": {"type": "string", "description": "Comma-separated block tag ids generated into data/<ns>/tags/block/*.json"},
+    "itemTags": {"type": "string", "description": "Comma-separated item tag ids generated into data/<ns>/tags/item/*.json"},
+    "recipe": {"type": "string", "description": "Optional shapeless recipe id generated into data/<ns>/recipe/*.json"},
+    "recipeIngredients": {"type": "string", "description": "Comma-separated ingredient ids; # prefix denotes an item tag"},
+    "autoLootTable": {"type": "boolean", "description": "Generates a standard self-drop block loot table"},
+    "maxStackSize": {"type": "integer", "minimum": 1, "maximum": 99, "description": "Item/BlockItem max stack size (default 64)"},
+    "fireResistant": {"type": "boolean", "description": "Whether the item/BlockItem is fire resistant"}
+  }
+}

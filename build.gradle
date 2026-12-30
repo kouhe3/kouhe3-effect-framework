@@ -1,0 +1,218 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+repositories {
+    // Loom adds the Minecraft, Fabric, and Mojang repositories automatically.
+}
+
+loom {
+    mods {
+        "kouhe3_effect_framework" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "kouhe3_effect_framework_gametest"
+        enableGameTests = true
+        enableClientGameTests = false
+        eula = true
+    }
+}
+
+tasks.register('coreApiJar', Jar) {
+    group = 'build'
+    archiveBaseName = 'kouhe3-effect-framework-core'
+    archiveClassifier = 'core'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    from(sourceSets.main.output) {
+        include 'io/github/kouhe3/effectframework/api/**'
+        include 'io/github/kouhe3/effectframework/meta/**'
+        include 'io/github/kouhe3/effectframework/processor/**'
+        include 'META-INF/services/javax.annotation.processing.Processor'
+    }
+}
+
+configurations {
+    grassMod
+    conflictMod
+    rawMixinMod
+    persistenceMod
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    gametestImplementation fabricApi.module("fabric-gametest-api-v1", project.fabric_api_version)
+    grassMod project(':grass-rules')
+    conflictMod project(':conflict-rules')
+    rawMixinMod project(':raw-mixin-fixture')
+    persistenceMod project(':persistence-fixture')
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+processResources {
+    def version = project.version
+    inputs.property "version", version
+
+    filesMatching("fabric.mod.json") {
+        expand "version": version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+}
+
+tasks.named("compileGametestJava") {
+    options.release = 25
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+tasks.register('verifyConflictPreLaunch') {
+    group = 'verification'
+    description = 'Runs runConflictTest and asserts that pre-launch rejects the conflicting mod.'
+    dependsOn 'classes', ':conflict-rules:jar'
+    notCompatibleWithConfigurationCache('Runs nested Gradle to verify the expected failure')
+    doLast {
+        def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+        def output = providers.exec {
+            workingDir = projectDir
+            commandLine(isWindows
+                    ? ['cmd', '/c', 'gradlew.bat', 'runConflictTest', '--console=plain', '--no-configuration-cache']
+                    : ['./gradlew', 'runConflictTest', '--console=plain', '--no-configuration-cache'])
+            ignoreExitValue = true
+        }
+        def text = output.standardOutput.asText.get()
+        if (output.result.get().exitValue == 0) {
+            throw new GradleException('runConflictTest unexpectedly succeeded')
+        }
+        if (!text.contains('BRIDGE-E041') || !text.contains('WILL PANIC')) {
+            throw new GradleException('runConflictTest failed for an unexpected reason:\n' + text)
+        }
+        logger.lifecycle('Conflict pre-launch rejected as expected (BRIDGE-E041 / WILL PANIC).')
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'verifyConflictPreLaunch'
+    dependsOn 'verifyPersistenceRestart'
+}
+
+def persistenceRunDir = layout.buildDirectory.dir('run/persistenceTest').get().asFile
+tasks.register('preparePersistenceTest') {
+    doLast {
+        persistenceRunDir.mkdirs()
+        new File(persistenceRunDir, 'eula.txt').text = 'eula=true\n'
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == 'runPersistWrite' || task.name == 'runPersistRead') {
+        task.dependsOn 'preparePersistenceTest'
+    }
+}
+
+tasks.register('verifyPersistenceRestart') {
+    group = 'verification'
+    description = 'Runs two server processes against one world and verifies state survives restart.'
+    dependsOn 'classes', ':persistence-fixture:jar'
+    notCompatibleWithConfigurationCache('Runs nested Gradle server processes for restart verification')
+    doLast {
+        def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+        def baseCommand = isWindows
+                ? ['cmd', '/c', 'gradlew.bat']
+                : ['./gradlew']
+        def runPhase = { String phase ->
+            providers.exec {
+                workingDir = projectDir
+                commandLine(baseCommand + [
+                        "runPersist${phase.capitalize()}",
+                        '--console=plain',
+                        '--no-configuration-cache'
+                ])
+                ignoreExitValue = true
+            }
+        }
+        def writeOutput = runPhase('write')
+        def writeText = writeOutput.standardOutput.asText.get()
+        if (writeOutput.result.get().exitValue != 0 || !writeText.contains('PERSISTENCE_WRITE_OK')) {
+            throw new GradleException('persistence write server failed:\n' + writeText)
+        }
+        def readOutput = runPhase('read')
+        def readText = readOutput.standardOutput.asText.get()
+        if (readOutput.result.get().exitValue != 0 || !readText.contains('PERSISTENCE_READ_OK')) {
+            throw new GradleException('persistence read server failed:\n' + readText)
+        }
+        logger.lifecycle('Persistence survived separate write/read server processes.')
+    }
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+loom {
+    runs {
+        gameTest {
+            mods.from configurations.grassMod
+            mods.from configurations.rawMixinMod
+        }
+        conflictTest {
+            server()
+            name = "Conflict PreLaunch Test"
+            source sourceSets.gametest
+            runDir "build/run/conflictTest"
+            mods.from configurations.conflictMod
+            programArgs "--nogui"
+        }
+        persistWrite {
+            server()
+            name = "Persistence Write"
+            source sourceSets.main
+            runDir "build/run/persistenceTest"
+            mods.from configurations.persistenceMod
+            vmArg "-Dbridge.persistence.phase=write"
+            programArgs "--nogui"
+        }
+        persistRead {
+            server()
+            name = "Persistence Read"
+            source sourceSets.main
+            runDir "build/run/persistenceTest"
+            mods.from configurations.persistenceMod
+            vmArg "-Dbridge.persistence.phase=read"
+            programArgs "--nogui"
+        }
+    }
+}
+
+jar {
+    def projectName = project.name
+    inputs.property "projectName", projectName
+
+    from("LICENSE") {
+        rename { "${it}_${projectName}" }
+    }
+}
+
+publishing {
+    publications {
+        create("mavenJava", MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {}
+}
